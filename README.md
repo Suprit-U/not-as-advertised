@@ -6,7 +6,18 @@ A research-and-design workspace for an original single-screen trap platformer in
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | Phase deliverables: research dossier, game concept, development roadmap, technical architecture, and MVP scope |
+| `docs/` | Phase deliverables: research dossier, game concept, development roadmap, technical architecture, MVP scope, and game design document |
 | `research/` | Source notes and URL-level evidence trails |
-| `design/` | Game design documents produced in later phases |
+| `design/` | Working design notes and prototypes produced after the GDD |
 | `tech/` | Technical plans, architecture, and implementation notes |
+
+## Documents
+
+| File | Contents |
+| --- | --- |
+| `docs/01-research-level-devil.md` | Phase 1: sourced research dossier and trap taxonomy |
+| `docs/02-game-concept.md` | Phase 2: original concept, pitch, and signature mechanic |
+| `docs/03-development-roadmap.md` | Phase 3: systems plan, build order, and risks |
+| `docs/04-technical-architecture.md` | Phase 4: engine choice, architecture, and schemas |
+| `docs/05-mvp-scope.md` | Phase 5: MVP boundary, eight rooms, and acceptance criteria |
+| `docs/06-gdd.md` | Phase 6A: game design document and design source of truth |
