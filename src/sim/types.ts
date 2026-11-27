@@ -68,6 +68,8 @@ export interface WorldSnapshot {
   completed: boolean;
   lastDeathCause: string;
   exit: Vec2;
+  reprintTicks: number;
+  reprintTarget: Layer | null;
 }
 
 export interface DebugState extends WorldSnapshot {

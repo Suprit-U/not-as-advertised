@@ -61,6 +61,18 @@ export class Brochure {
     this.queuedToggle = false;
   }
 
+  forceLayer(layer: Layer): void {
+    if (layer === "real") {
+      this.forceLower();
+      return;
+    }
+    if (this.state === "up" || this.state === "raising") return;
+    this.state = "raising";
+    this.layer = "print";
+    this.transitionTicks = BROCHURE_TRANSITION_TICKS;
+    this.queuedToggle = false;
+  }
+
   reset(): void {
     this.state = "down";
     this.layer = "real";

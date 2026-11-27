@@ -5,6 +5,7 @@ export const TRAP_FAMILIES = [
   "breakfast",
   "fine-print",
   "unphotographed",
+  "management-reprint",
 ] as const;
 
 export type TrapFamily = (typeof TRAP_FAMILIES)[number];
@@ -16,4 +17,5 @@ export const TRAP_FAMILY_LABELS: Record<TrapFamily, string> = {
   breakfast: "Complimentary Breakfast",
   "fine-print": "Fine Print",
   unphotographed: "Unphotographed",
+  "management-reprint": "Management Reprint",
 };

@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "id": "roof-01-01",
+  "title": "The Renovation",
+  "zone": "roof",
+  "floor": 1,
+  "par": 45,
+  "grid": {
+    "w": 30,
+    "h": 17,
+    "tile": 16
+  },
+  "layers": {
+    "real": [
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#..............==............#",
+      "#............................#",
+      "#............=====...........#",
+      "#............................#",
+      "#............==.==...........#",
+      "#...................^^^......#",
+      "#############.....############",
+      "#############.....############"
+    ],
+    "print": [
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "#..............==............#",
+      "#............................#",
+      "#............=====...........#",
+      "#............................#",
+      "#............................#",
+      "#............................#",
+      "##############################",
+      "##############################"
+    ]
+  },
+  "entities": [
+    {
+      "id": "spawn",
+      "type": "spawn",
+      "x": 3,
+      "y": 15
+    },
+    {
+      "id": "exit",
+      "type": "exit",
+      "x": 27,
+      "y": 14
+    },
+    {
+      "id": "roof-acid",
+      "type": "hazard",
+      "x": 13,
+      "y": 15,
+      "w": 5,
+      "h": 2,
+      "layer": "real",
+      "active": true
+    },
+    {
+      "id": "photo-bridge",
+      "type": "platform",
+      "x": 9,
+      "y": 13,
+      "w": 2,
+      "h": 1,
+      "layer": "print",
+      "active": true
+    },
+    {
+      "id": "fine-print-step",
+      "type": "platform",
+      "x": 19,
+      "y": 12,
+      "w": 3,
+      "h": 1,
+      "layer": "print",
+      "active": false
+    },
+    {
+      "id": "buffet-crusher",
+      "type": "hazard",
+      "x": 7,
+      "y": 12,
+      "w": 3,
+      "h": 3,
+      "layer": "real",
+      "active": false
+    },
+    {
+      "id": "gold-door",
+      "type": "decor",
+      "x": 24,
+      "y": 13,
+      "w": 1,
+      "h": 2,
+      "layer": "both",
+      "active": true
+    },
+    {
+      "id": "service-door",
+      "type": "decor",
+      "x": 27,
+      "y": 13,
+      "w": 1,
+      "h": 2,
+      "layer": "both",
+      "active": false
+    }
+  ],
+  "traps": [
+    {
+      "id": "photo-floor",
+      "family": "photo-floor",
+      "layer": "both",
+      "primitives": [
+        {
+          "type": "trigger",
+          "shape": [
+            8,
+            11,
+            3,
+            4
+          ],
+          "on": "enter",
+          "once": true
+        },
+        {
+          "type": "timer",
+          "delay": 20
+        },
+        {
+          "type": "toggle",
+          "target": "photo-bridge",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "infinity-pool",
+      "family": "infinity-pool",
+      "layer": "real",
+      "primitives": [
+        {
+          "type": "trigger",
+          "shape": [
+            13,
+            12,
+            5,
+            4
+          ],
+          "on": "stay",
+          "once": true
+        },
+        {
+          "type": "timer",
+          "delay": 0
+        },
+        {
+          "type": "toggle",
+          "target": "roof-acid",
+          "active": true
+        }
+      ]
+    },
+    {
+      "id": "five-star-door",
+      "family": "five-star-door",
+      "layer": "both",
+      "primitives": [
+        {
+          "type": "trigger",
+          "shape": [
+            23,
+            11,
+            4,
+            4
+          ],
+          "on": "enter",
+          "once": true
+        },
+        {
+          "type": "timer",
+          "delay": 10
+        },
+        {
+          "type": "toggle",
+          "target": "gold-door",
+          "active": false
+        },
+        {
+          "type": "toggle",
+          "target": "service-door",
+          "active": true
+        }
+      ]
+    },
+    {
+      "id": "breakfast",
+      "family": "breakfast",
+      "layer": "both",
+      "primitives": [
+        {
+          "type": "sequence",
+          "loop": true,
+          "steps": [
+            {
+              "type": "timer",
+              "delay": 45
+            },
+            {
+              "type": "toggle",
+              "target": "buffet-crusher",
+              "active": true
+            },
+            {
+              "type": "timer",
+              "delay": 20
+            },
+            {
+              "type": "toggle",
+              "target": "buffet-crusher",
+              "active": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fine-print",
+      "family": "fine-print",
+      "layer": "print",
+      "primitives": [
+        {
+          "type": "condition",
+          "layer": "print",
+          "then": [
+            {
+              "type": "toggle",
+              "target": "fine-print-step",
+              "active": true
+            }
+          ],
+          "else": [
+            {
+              "type": "toggle",
+              "target": "fine-print-step",
+              "active": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unphotographed",
+      "family": "unphotographed",
+      "layer": "both",
+      "primitives": [
+        {
+          "type": "trigger",
+          "shape": [
+            25,
+            12,
+            3,
+            3
+          ],
+          "on": "enter",
+          "once": true
+        },
+        {
+          "type": "timer",
+          "delay": 0
+        },
+        {
+          "type": "toggle",
+          "target": "brochure",
+          "active": false
+        }
+      ]
+    },
+    {
+      "id": "management-reprint",
+      "family": "management-reprint",
+      "layer": "both",
+      "primitives": [
+        {
+          "type": "trigger",
+          "shape": [
+            9,
+            8,
+            4,
+            8
+          ],
+          "on": "enter",
+          "once": true
+        },
+        {
+          "type": "reprint",
+          "layer": "real",
+          "delay": 120
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "music": "manager",
+    "evidence": false,
+    "hint": "Management updated the brochure. Update your expectations.",
+    "brochureAllowed": true
+  }
+}

@@ -152,6 +152,25 @@ describe("trap runtime primitives", () => {
     expect(runtime.getSolids("print")).toHaveLength(1);
   });
 
+  it("previews then swaps the layer for a management reprint", () => {
+    const events: string[] = [];
+    const runtime = runtimeWith([{ type: "reprint", layer: "print", delay: 3 }]);
+    const reprintContext = {
+      ...context(),
+      onReprintPreview: (layer: "real" | "print", ticks: number) =>
+        events.push(`preview:${layer}:${ticks}`),
+      onReprint: (layer: "real" | "print") => events.push(`reprint:${layer}`),
+    };
+
+    runtime.step(reprintContext);
+    expect(events).toEqual(["preview:print:3"]);
+    runtime.step(reprintContext);
+    runtime.step(reprintContext);
+    expect(events).toEqual(["preview:print:3"]);
+    runtime.step(reprintContext);
+    expect(events).toEqual(["preview:print:3", "reprint:print"]);
+  });
+
   it("restores the initial snapshot on reset", () => {
     const runtime = runtimeWith([
       { type: "trigger", shape: [0, 0, 2, 2], on: "enter", once: true },

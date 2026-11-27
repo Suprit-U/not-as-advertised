@@ -111,24 +111,57 @@ describe("level schema and loader", () => {
   });
 });
 
-describe("slice manifest", () => {
-  it("declares the three-room slice in order", () => {
-    expect(SLICE_MANIFEST.map((room) => room.id)).toEqual([
-      "arrival-01-01",
-      "arrival-01-02",
-      "pool-01-02",
-    ]);
+const MVP_ROOM_IDS = [
+  "arrival-01-01",
+  "arrival-01-02",
+  "pool-01-01",
+  "pool-01-02",
+  "buffet-01-01",
+  "spa-01-01",
+  "penthouse-01-01",
+  "roof-01-01",
+];
+
+const MVP_TRAP_IDS = [
+  "photo-floor",
+  "infinity-pool",
+  "five-star-door",
+  "breakfast",
+  "fine-print",
+  "unphotographed",
+];
+
+describe("MVP campaign manifest", () => {
+  it("declares the eight rooms in order", () => {
+    expect(SLICE_MANIFEST.map((room) => room.id)).toEqual(MVP_ROOM_IDS);
     expect(SLICE_MANIFEST.every((room) => room.par > 0)).toBe(true);
-    expect(roomIds).toEqual(expect.arrayContaining(SLICE_MANIFEST.map((room) => room.id)));
+    expect(roomIds).toEqual(expect.arrayContaining(MVP_ROOM_IDS));
   });
 
-  it("loads each slice room by index", () => {
+  it("loads each room with the manifest title and par", () => {
+    expect(new Set(SLICE_MANIFEST.map((room) => room.id)).size).toBe(MVP_ROOM_IDS.length);
+
     SLICE_MANIFEST.forEach((room, index) => {
       const loaded = loadSliceRoom(index);
       expect(loaded.data.id).toBe(room.id);
       expect(loaded.data.title).toBe(room.title);
       expect(loaded.data.par).toBe(room.par);
+      expect(loaded.traps.length).toBeGreaterThan(0);
+      expect(loaded.entities.filter((entity) => entity.type === "exit")).toHaveLength(1);
     });
+  });
+
+  it("uses every MVP trap family at least once", () => {
+    const used = new Set<string>();
+    for (let index = 0; index < SLICE_MANIFEST.length; index += 1) {
+      const loaded = loadSliceRoom(index);
+      for (const trap of loaded.traps) used.add(trap.id);
+    }
+
+    for (const trapId of MVP_TRAP_IDS) {
+      expect(used.has(trapId)).toBe(true);
+    }
+    expect(used.has("management-reprint")).toBe(true);
   });
 
   it("rejects unknown, duplicate, and non-positive manifest entries", () => {

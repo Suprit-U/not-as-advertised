@@ -201,3 +201,21 @@ describe("brochure layers and meter", () => {
     expect(world.brochure.layer).toBe("real");
   });
 });
+
+describe("debug warp", () => {
+  it("snaps out of geometry and resets traps, meter, and brochure", () => {
+    const world = makeFloorWorld();
+    world.meter.value = 0.2;
+    world.brochure.toggle(true);
+
+    world.warpToSafe(48, 260);
+
+    expect(world.player.y + 22).toBeLessThanOrEqual(240);
+    expect(world.player.x).toBe(48);
+    expect(world.meter.value).toBe(METER_MAX);
+    expect(world.brochure.state).toBe("down");
+    expect(world.brochure.layer).toBe("real");
+    expect(world.lifeState).toBe("alive");
+    expect(world.completed).toBe(false);
+  });
+});

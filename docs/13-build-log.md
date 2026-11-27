@@ -279,3 +279,60 @@
 - Credits is reachable from both title and pause; the pause menu therefore has five rows rather than the four named in the brief.
 
 **Next phase.** BUILD-6 / M6: content complete — add rooms 4–8, the remaining trap recipes, the eight-room manifest, and the review pass. Keep the BUILD-5 menus, settings, and three-room slice green. Do not start BUILD-6 in this increment.
+
+---
+
+## BUILD-6 — M6 Content Complete
+
+**Date:** 27 November 2026
+
+**Scope.** Complete the eight-room MVP campaign: five new 30×17 JSON rooms, the exact manifest order, a timed layer-swap primitive for the finale, safer dev-only warping, a room-listing debug helper, and an end-to-end campaign walk. Keep the BUILD-5 menus, settings, and flow green.
+
+**Decisions.**
+
+- **Rooms stay data.** `pool-01-01`, `buffet-01-01`, `spa-01-01`, `penthouse-01-01`, and `roof-01-01` follow the existing schema. Each has one real exit, one spawn, a real and print layer, visible hazards, and a trap recipe drawn from the six MVP families.
+- **Manifest is the campaign.** `SLICE_MANIFEST` now lists the exact eight-room order: Welcome Amenities, Poolside, Infinity Pool, Room with a View, Complimentary Breakfast, The Fine Print, Do Not Disturb, The Renovation. `validateManifest` still rejects missing, duplicate, and non-positive entries; the loader still rejects print-only exits and print-layer hazards.
+- **Infinity Pool uses layer contrast.** The real pool floor is a gap over a visible acid hazard; the print layer is a solid floor. Real one-way ledges give the lower-brochure route.
+- **Breakfast is a fixed beat.** A looping sequence toggles a buffet crusher hazard on and off; real tong spikes sit on the floor. No RNG.
+- **Fine Print is a live condition.** A print-only bridge is toggled active only while the brochure layer is `print`; lowering the brochure removes it. Real one-way steps keep the room crossable without it.
+- **Do Not Disturb denies the brochure.** `meta.brochureAllowed` is false and the Unphotographed trap also forces denial. The real route is the only route.
+- **The Renovation adds a generic `reprint` primitive.** `{ type: "reprint", layer, delay }` previews for `delay` ticks through `onReprintPreview`, then calls `onReprint`; `World` forces the brochure to the target layer. The finale previews the swap for 120 ticks (two seconds) with a pulsing WET PAINT sign, then forces reality under a print-layer bridge over acid. The primitive is in the sim, schema-validated, and unit-tested; audio is deferred, so the chime is a visual pulse.
+- **Debug helpers are DEV-only.** `debugWarp` now calls `World.warpToSafe`, which restarts the room, snaps to the nearest collision-free point, and resets traps, meter, and brochure. `debugRooms` returns the manifest id, title, par, and trap ids for every room. Both are registered only under `import.meta.env.DEV` and removed on shutdown.
+- **E2E splits mechanics from campaign.** The opening-room test keeps pause, movement, death/respawn, completion, and next-room coverage. A new campaign test checks `debugRooms`, then warps through all eight rooms, verifies each room title/HUD snapshot, exercises the Roof reprint preview, and reaches the final review.
+
+**Files added.**
+
+- `content/levels/pool-01-01.json`, `buffet-01-01.json`, `spa-01-01.json`, `penthouse-01-01.json`, `roof-01-01.json`.
+- `tests/e2e/campaign.spec.ts`.
+
+**Files changed.**
+
+- `content/levels/manifest.ts`, `src/level/rooms.ts`, `src/level/schema.ts`.
+- `src/sim/trap.ts`, `src/sim/traps/families.ts`, `src/sim/world.ts`, `src/sim/brochure.ts`, `src/sim/types.ts`.
+- `src/app/debug.ts`, `src/app/bootstrap.ts`.
+- `src/phaser/scenes/GameScene.ts`, `src/phaser/scenes/UiScene.ts`.
+- `tests/unit/level.test.ts`, `tests/unit/traps.test.ts`, `tests/unit/world.test.ts`.
+- `tests/e2e/game.spec.ts`.
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean across the new rooms, reprint action, world warp, debug API, and tests. |
+| `npm test` | PASS | 10 files, 89 tests: flow 22, traps 13, level 11, world 10, player 6, collision 7, settings 7, clock 5, meter 3, brochure 5. |
+| `npm run test:e2e` | PASS | 3 Playwright tests, 15.9 s: eight-room campaign/review, opening-room mechanics, and menus/settings persistence. |
+| `npm run build` | PASS | 134 modules; JS 1,356.70 kB min / 361.79 kB gzip; CSS 0.21 kB; HTML 0.41 kB. Vite still warns the chunk exceeds 500 kB minified. |
+
+**Failures and fixes.** The manifest test still asserted three rooms; it now asserts the exact eight-room order and that every MVP trap id appears at least once. The first Roof layout put the real bridge at row 11, which is unreachable from the floor with a 41.8 px jump; row-13 stepping stones now lead up to it. The old death e2e warped into the floor, which the new safe-warp helper correctly refuses; it now warps above the opening pit and lets gravity do the killing. The initial `debugWarp` also left traps and meter untouched; `warpToSafe` restarts and resets them. No command failed in the final pass.
+
+**Known issues.**
+
+- Bundle is 361.79 kB gzip, inside the 450 kB budget but above Vite's warning threshold; the custom Phaser build remains deferred.
+- Audio is still absent, so the reprint chime is a visual pulse and the persisted volume settings do not drive a mixer.
+- Only settings persist. Save, progression, settings backup, touch-specific controls, Tauri packaging, and final art are not implemented.
+- Gamepad and pointer/touch paths are implemented but not tested on physical hardware; e2e is Chromium-only.
+- The campaign e2e warps between rooms; it proves loading, titles, trap ids, reprint, and review, not frame-by-frame traversal of every route.
+- Rooms are hand-authored JSON. M7 should add route and feel passes before treating the eight-room set as final.
+
+**Next phase.** BUILD-7 / M7: feel, audio, save, gamepad, touch, and Tauri. Keep the eight-room campaign and BUILD-5 menus green. Do not start BUILD-7 in this increment.

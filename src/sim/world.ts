@@ -4,6 +4,8 @@ import {
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
   RESPAWN_TICKS,
+  ROOM_HEIGHT,
+  ROOM_WIDTH,
   TILE_SIZE,
 } from "./constants";
 import { Brochure } from "./brochure";
@@ -49,6 +51,8 @@ export class World {
 
   brochureAllowed: boolean;
   brochureMode: BrochureMode = "toggle";
+  reprintTicks = 0;
+  reprintTarget: Layer | null = null;
   tick = 0;
   deaths = 0;
   lifeState: LifeState = "alive";
@@ -131,7 +135,17 @@ export class World {
       onBrochureToggle: (active) => {
         this.brochureAllowed = active;
       },
+      onReprintPreview: (layer, ticks) => {
+        this.reprintTicks = ticks;
+        this.reprintTarget = layer;
+      },
+      onReprint: (layer) => {
+        this.brochure.forceLayer(layer);
+        this.reprintTicks = 0;
+        this.reprintTarget = null;
+      },
     });
+    if (this.reprintTicks > 0) this.reprintTicks -= 1;
 
     this.checkExit();
     if (this.completed) return;
@@ -149,6 +163,66 @@ export class World {
     this.brochureAllowed = this.initialBrochureAllowed;
     this.completed = false;
     this.lastDeathCause = "";
+    this.reprintTicks = 0;
+    this.reprintTarget = null;
+  }
+
+  /**
+   * Dev-only teleport used by the debug bridge. It restarts the room state and
+   * snaps to the nearest collision-free point so tests cannot embed the player
+   * in geometry or leave stale traps and meter behind.
+   */
+  warpToSafe(x: number, y: number): void {
+    this.restart();
+    const spot = this.findFreeSpot(
+      Math.max(0, Math.min(ROOM_WIDTH - PLAYER_WIDTH, x)),
+      Math.max(0, Math.min(ROOM_HEIGHT - PLAYER_HEIGHT, y)),
+    );
+    this.player.x = spot.x;
+    this.player.y = spot.y;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.grounded = false;
+    this.player.facing = 1;
+  }
+
+  private findFreeSpot(x: number, y: number): Vec2 {
+    const offsets = [0];
+    for (let distance = 8; distance <= ROOM_HEIGHT; distance += 8) {
+      offsets.push(-distance, distance);
+    }
+    for (const offset of offsets) {
+      const candidate = y + offset;
+      if (this.isFreeSpot(x, candidate)) return { x, y: candidate };
+    }
+    return { x: this.spawn.x, y: this.spawn.y };
+  }
+
+  private isFreeSpot(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x + PLAYER_WIDTH > ROOM_WIDTH || y + PLAYER_HEIGHT > ROOM_HEIGHT) {
+      return false;
+    }
+    const tile = this.geometry.tileSize;
+    const minTx = Math.floor(x / tile);
+    const maxTx = Math.floor((x + PLAYER_WIDTH - 0.001) / tile);
+    const minTy = Math.floor(y / tile);
+    const maxTy = Math.floor((y + PLAYER_HEIGHT - 0.001) / tile);
+
+    for (let ty = minTy; ty <= maxTy; ty += 1) {
+      for (let tx = minTx; tx <= maxTx; tx += 1) {
+        const kind = tileAt(this.geometry, tx, ty);
+        if (kind === "solid" || kind === "oneway" || kind === "spike") return false;
+      }
+    }
+
+    const box = { x, y, w: PLAYER_WIDTH, h: PLAYER_HEIGHT };
+    for (const solid of this.traps.getSolids(this.brochure.layer)) {
+      if (overlaps(box.x, box.y, box.w, box.h, solid.x, solid.y, solid.w, solid.h)) return false;
+    }
+    for (const hazard of this.traps.getHazards(this.brochure.layer)) {
+      if (overlaps(box.x, box.y, box.w, box.h, hazard.x, hazard.y, hazard.w, hazard.h)) return false;
+    }
+    return true;
   }
 
   private targetLayer(): Layer {
@@ -220,6 +294,8 @@ export class World {
     this.meter.reset();
     this.traps.reset();
     this.brochureAllowed = this.initialBrochureAllowed;
+    this.reprintTicks = 0;
+    this.reprintTarget = null;
   }
 
   private updateDeath(): void {
@@ -304,6 +380,8 @@ export class World {
       completed: this.completed,
       lastDeathCause: this.lastDeathCause,
       exit: { ...this.exit },
+      reprintTicks: this.reprintTicks,
+      reprintTarget: this.reprintTarget,
     };
   }
 }

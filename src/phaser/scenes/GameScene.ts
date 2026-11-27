@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { SLICE_MANIFEST } from "../../../content/levels/manifest";
 import { publishDebugState } from "../../app/debug";
-import { loadSliceRoom } from "../../level/rooms";
+import { listRooms, loadSliceRoom } from "../../level/rooms";
 import { FixedStepClock } from "../../sim/clock";
 import {
   METER_MAX,
@@ -169,12 +169,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private debugWarp(x: number, y: number): void {
-    const player = this.world.player;
-    player.x = x;
-    player.y = y;
-    player.vx = 0;
-    player.vy = 0;
-    player.grounded = false;
+    this.world.warpToSafe(x, y);
     this.render();
     this.publish();
   }
@@ -186,6 +181,7 @@ export class GameScene extends Phaser.Scene {
     api.debugWarp = (x, y) => this.debugWarp(x, y);
     api.debugState = () => this.getDebugState();
     api.debugInput = (action, down) => this.actionMap.setDebugAction(action, down);
+    api.debugRooms = () => listRooms();
   }
 
   private publish(): void {
@@ -407,6 +403,7 @@ export class GameScene extends Phaser.Scene {
       delete window.__NAA__.debugWarp;
       delete window.__NAA__.debugState;
       delete window.__NAA__.debugInput;
+      delete window.__NAA__.debugRooms;
     }
   };
 }

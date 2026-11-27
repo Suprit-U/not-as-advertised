@@ -45,6 +45,8 @@ const emptyState: DebugState = {
   completed: false,
   lastDeathCause: "",
   exit: { x: 0, y: 0 },
+  reprintTicks: 0,
+  reprintTarget: null,
 };
 
 export function bootstrap(): void {

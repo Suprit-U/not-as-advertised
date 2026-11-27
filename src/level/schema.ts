@@ -78,6 +78,12 @@ const toggleSchema = z.object({
   active: z.boolean(),
 });
 
+const reprintSchema = z.object({
+  type: z.literal("reprint"),
+  layer: z.enum(["real", "print"]),
+  delay: z.number().int().min(0),
+});
+
 const resetSchema = z.object({ type: z.literal("reset") });
 
 export const trapActionSchema: z.ZodType<TrapAction> = z.lazy(() =>
@@ -99,6 +105,7 @@ export const trapActionSchema: z.ZodType<TrapAction> = z.lazy(() =>
       then: z.array(trapActionSchema).min(1),
       else: z.array(trapActionSchema).optional(),
     }),
+    reprintSchema,
     resetSchema,
   ]),
 );

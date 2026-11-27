@@ -65,6 +65,12 @@ export interface TrapResetAction {
   type: "reset";
 }
 
+export interface TrapReprintAction {
+  type: "reprint";
+  layer: Layer;
+  delay: number;
+}
+
 export type TrapAction =
   | TrapTriggerAction
   | TrapTimerAction
@@ -73,6 +79,7 @@ export type TrapAction =
   | TrapToggleAction
   | TrapSequenceAction
   | TrapConditionAction
+  | TrapReprintAction
   | TrapResetAction;
 
 export interface TrapDefinition {
@@ -106,6 +113,8 @@ export interface TrapStepContext {
   layer: Layer;
   meterEmpty: boolean;
   onBrochureToggle: (active: boolean) => void;
+  onReprintPreview?: (layer: Layer, ticks: number) => void;
+  onReprint?: (layer: Layer) => void;
 }
 
 interface RuntimeEntity extends TrapEntity {
@@ -270,6 +279,8 @@ export class TrapRuntime {
         this.executeCondition(state, action, context);
         // A condition-only trap must keep evaluating every tick.
         return state.index === state.def.primitives.length - 1 ? "block" : "advance";
+      case "reprint":
+        return this.executeReprint(state, action, context);
       case "reset":
         this.reset();
         return "block";
@@ -478,6 +489,24 @@ export class TrapRuntime {
         this.reset();
       }
     }
+  }
+
+  private executeReprint(
+    state: TrapState,
+    action: TrapReprintAction,
+    context: TrapStepContext,
+  ): Outcome {
+    if (state.timer < 0) {
+      state.timer = Math.max(0, action.delay);
+      context.onReprintPreview?.(action.layer, state.timer);
+    }
+    if (state.timer > 0) {
+      state.timer -= 1;
+      return "block";
+    }
+    state.timer = -1;
+    context.onReprint?.(action.layer);
+    return "advance";
   }
 
   private applyToggle(target: string, active: boolean, context: TrapStepContext): void {

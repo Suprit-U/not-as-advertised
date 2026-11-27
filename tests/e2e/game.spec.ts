@@ -2,15 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 type FlowState = "title" | "intro" | "playing" | "dead" | "complete" | "review";
 
-interface RoomResult {
-  roomId: string;
-  title: string;
-  timeTicks: number;
-  deaths: number;
-  par: number;
-  grade: string;
-}
-
 interface FlowSnapshot {
   state: FlowState;
   paused: boolean;
@@ -21,9 +12,8 @@ interface FlowSnapshot {
   elapsedTicks: number;
   deaths: number;
   grade: string | null;
-  results: RoomResult[];
+  results: unknown[];
   resetToken: number;
-  introTicks: number;
   titleTicks: number;
   promptTicks: number;
   deathCardTicks: number;
@@ -49,6 +39,7 @@ interface State {
   traps: Array<{ id: string; triggered: boolean; done: boolean }>;
   completed: boolean;
   lastDeathCause: string;
+  reprintTicks: number;
   flow?: FlowSnapshot;
 }
 
@@ -70,17 +61,22 @@ async function waitForFlow(page: Page, expected: FlowState, timeout = 8_000): Pr
   await expect.poll(async () => (await flow(page)).state, { timeout }).toBe(expected);
 }
 
+async function warp(page: Page, x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ({ px, py }) => {
+      const api = (
+        window as unknown as { __NAA__?: { debugWarp?: (x: number, y: number) => void } }
+      ).__NAA__;
+      if (!api?.debugWarp) throw new Error("debugWarp debug helper missing");
+      api.debugWarp(px, py);
+    },
+    { px: x, py: y },
+  );
+}
+
 async function warpToExit(page: Page): Promise<void> {
   const snapshot = await state(page);
-  await page.evaluate(
-    ({ x, y }) => {
-      const api = (window as unknown as { __NAA__?: { debugWarp?: (x: number, y: number) => void } })
-        .__NAA__;
-      if (!api?.debugWarp) throw new Error("debugWarp debug helper missing");
-      api.debugWarp(x, y);
-    },
-    snapshot.exit,
-  );
+  await warp(page, snapshot.exit.x, snapshot.exit.y);
 }
 
 async function debugInput(page: Page, action: "left" | "right", down: boolean): Promise<void> {
@@ -98,7 +94,7 @@ async function debugInput(page: Page, action: "left" | "right", down: boolean): 
   );
 }
 
-test("plays the three-room slice from title through death, completion, and review", async ({
+test("plays the opening rooms through pause, death, completion, and the next room", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -120,7 +116,7 @@ test("plays the three-room slice from title through death, completion, and revie
     state: "title",
     roomIndex: 0,
     roomId: "arrival-01-01",
-    roomCount: 3,
+    roomCount: 8,
   });
 
   await page.keyboard.press("Space");
@@ -141,14 +137,9 @@ test("plays the three-room slice from title through death, completion, and revie
   const moved = await state(page);
   expect(moved.player.x).toBeGreaterThan(start.player.x + 10);
 
+  // Warp into the air above the opening pit; gravity supplies the death.
   const deathsBefore = moved.deaths;
-  await page.evaluate(() => {
-    const api = (
-      window as unknown as { __NAA__?: { debugWarp?: (x: number, y: number) => void } }
-    ).__NAA__;
-    if (!api?.debugWarp) throw new Error("debugWarp debug helper missing");
-    api.debugWarp(140, 260);
-  });
+  await warp(page, 150, 210);
   await expect
     .poll(async () => (await state(page)).deaths, { timeout: 8_000 })
     .toBeGreaterThan(deathsBefore);
@@ -183,27 +174,5 @@ test("plays the three-room slice from title through death, completion, and revie
   await waitForFlow(page, "playing");
   expect((await state(page)).traps[0]?.id).toBe("photo-floor");
 
-  await warpToExit(page);
-  await waitForFlow(page, "complete");
-  await page.keyboard.press("Space");
-  await waitForFlow(page, "intro");
-  snapshot = await flow(page);
-  expect(snapshot.roomIndex).toBe(2);
-  expect(snapshot.roomId).toBe("pool-01-02");
-  await page.keyboard.press("Space");
-  await waitForFlow(page, "playing");
-
-  await warpToExit(page);
-  await waitForFlow(page, "complete");
-  await page.keyboard.press("Space");
-  await waitForFlow(page, "review");
-
-  snapshot = await flow(page);
-  expect(snapshot.results.map((result) => result.roomId)).toEqual([
-    "arrival-01-01",
-    "arrival-01-02",
-    "pool-01-02",
-  ]);
-  expect(snapshot.completedRooms).toBe(3);
   expect(errors).toEqual([]);
 });

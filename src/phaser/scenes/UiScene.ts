@@ -80,6 +80,7 @@ export class UiScene extends Phaser.Scene {
   private deathBg!: Phaser.GameObjects.Rectangle;
   private deathTitle!: Phaser.GameObjects.Text;
   private deathBody!: Phaser.GameObjects.Text;
+  private reprintSign!: Phaser.GameObjects.Text;
   private focusRing!: Phaser.GameObjects.Rectangle;
   private readonly menuRows: Array<{ text: Phaser.GameObjects.Text; zone: Phaser.GameObjects.Zone }> =
     [];
@@ -158,6 +159,17 @@ export class UiScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    this.reprintSign = this.add
+      .text(cx, 30, "", {
+        fontFamily: "monospace",
+        fontSize: "8px",
+        fontStyle: "bold",
+        color: SUN,
+        align: "center",
+      })
+      .setOrigin(0.5)
+      .setVisible(false);
+
     this.focusRing = this.add
       .rectangle(cx, 0, 300, 14, 0xf2c14e, 0.08)
       .setStrokeStyle(1, 0xf2c14e, 0.9)
@@ -188,7 +200,8 @@ export class UiScene extends Phaser.Scene {
   }
 
   update(): void {
-    const flow = window.__NAA_STATE__?.flow;
+    const state = window.__NAA_STATE__;
+    const flow = state?.flow;
     if (!flow) {
       this.hideAll();
       return;
@@ -199,17 +212,28 @@ export class UiScene extends Phaser.Scene {
       this.hideDeath();
       this.roomTitle.setVisible(false);
       this.prompt.setVisible(false);
+      this.reprintSign.setVisible(false);
       this.renderMenu(flow, menu);
       return;
     }
 
     this.hideMenuRows();
-    this.renderGame(flow);
+    this.renderGame(flow, state?.reprintTicks ?? 0);
   }
 
-  private renderGame(flow: FlowSnapshot): void {
+  private renderGame(flow: FlowSnapshot, reprintTicks: number): void {
     const playing = flow.state === "playing" || flow.state === "dead";
     const reducedMotion = flow.settings.reducedMotion;
+
+    const showReprint = playing && reprintTicks > 0;
+    this.reprintSign.setVisible(showReprint);
+    if (showReprint) {
+      const seconds = (reprintTicks / 60).toFixed(1);
+      this.reprintSign.setText(`WET PAINT · REPRINT IN ${seconds}s`);
+      this.reprintSign.setAlpha(
+        reducedMotion ? 1 : 0.65 + Math.abs(Math.sin(reprintTicks * 0.12)) * 0.35,
+      );
+    }
 
     const showRoomTitle = playing && flow.titleTicks > 0;
     this.roomTitle.setVisible(showRoomTitle);
@@ -401,5 +425,6 @@ export class UiScene extends Phaser.Scene {
     this.hideMenuRows();
     this.roomTitle.setVisible(false);
     this.prompt.setVisible(false);
+    this.reprintSign.setVisible(false);
   }
 }
