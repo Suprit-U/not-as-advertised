@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import greyboxLevel from "../../../content/levels/greybox-01.json";
 import { publishDebugState } from "../../app/debug";
 import { FixedStepClock } from "../../sim/clock";
-import { COLORS, PLAYER_HEIGHT, PLAYER_WIDTH, ROOM_HEIGHT, ROOM_WIDTH, TILE_SIZE } from "../../sim/constants";
+import { COLORS, METER_MAX, PLAYER_HEIGHT, PLAYER_WIDTH, ROOM_HEIGHT, ROOM_WIDTH, TILE_SIZE } from "../../sim/constants";
 import { parseLevel } from "../../level/loader";
 import { World } from "../../sim/world";
 import type { DebugState } from "../../sim/types";
@@ -65,6 +65,7 @@ export class GameScene extends Phaser.Scene {
 
   private setPaused(paused: boolean): void {
     this.paused = paused;
+    this.world.setPaused(paused);
     this.clock.setPaused(paused);
     if (!paused) this.clock.reset();
   }
@@ -76,8 +77,9 @@ export class GameScene extends Phaser.Scene {
   private render(): void {
     const graphics = this.graphics;
     const { tiles } = this.world.geometry;
+    const print = this.world.brochure.layer === "print";
     graphics.clear();
-    graphics.fillStyle(COLORS.ink, 1);
+    graphics.fillStyle(print ? COLORS.paper : COLORS.ink, 1);
     graphics.fillRect(0, 0, ROOM_WIDTH, ROOM_HEIGHT);
 
     for (let ty = 0; ty < tiles.length; ty += 1) {
@@ -87,16 +89,16 @@ export class GameScene extends Phaser.Scene {
         const y = ty * TILE_SIZE;
 
         if (kind === "solid") {
-          graphics.fillStyle(COLORS.reality, 1);
+          graphics.fillStyle(print ? COLORS.sky : COLORS.reality, 1);
           graphics.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          graphics.fillStyle(0x6e7d85, 0.45);
+          graphics.fillStyle(print ? COLORS.paper : 0x6e7d85, print ? 0.85 : 0.45);
           graphics.fillRect(x, y, TILE_SIZE, 2);
-          graphics.lineStyle(1, COLORS.shadow, 0.7);
+          graphics.lineStyle(1, print ? COLORS.shadow : COLORS.shadow, print ? 0.35 : 0.7);
           graphics.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
         } else if (kind === "oneway") {
-          graphics.fillStyle(COLORS.sky, 1);
+          graphics.fillStyle(print ? COLORS.sun : COLORS.sky, 1);
           graphics.fillRect(x, y, TILE_SIZE, 5);
-          graphics.fillStyle(COLORS.paper, 0.55);
+          graphics.fillStyle(COLORS.paper, print ? 0.9 : 0.55);
           graphics.fillRect(x, y, TILE_SIZE, 1);
         } else if (kind === "spike") {
           graphics.fillStyle(COLORS.hazard, 1);
@@ -122,6 +124,47 @@ export class GameScene extends Phaser.Scene {
       graphics.fillStyle(COLORS.hazard, 0.22);
       graphics.fillRect(0, 0, ROOM_WIDTH, ROOM_HEIGHT);
     }
+
+    this.drawMeter(graphics);
+  }
+
+  private drawMeter(graphics: Phaser.GameObjects.Graphics): void {
+    const value = Math.max(0, Math.min(METER_MAX, this.world.meter.value));
+    const baseX = 14;
+    const baseY = ROOM_HEIGHT - 13;
+
+    graphics.fillStyle(COLORS.ink, 0.72);
+    graphics.fillRect(4, ROOM_HEIGHT - 24, 64, 20);
+    graphics.lineStyle(1, COLORS.meter, 0.65);
+    graphics.strokeRect(4.5, ROOM_HEIGHT - 23.5, 63, 19);
+
+    for (let star = 0; star < 3; star += 1) {
+      const fraction = Math.max(0, Math.min(1, value - star));
+      const cx = baseX + star * 18;
+      this.drawStar(graphics, cx, baseY, 6.5, 2.8, COLORS.shadow, 0.55);
+      if (fraction > 0) {
+        this.drawStar(graphics, cx, baseY, 6.5, 2.8, COLORS.meter, 0.25 + fraction * 0.75);
+      }
+    }
+  }
+
+  private drawStar(
+    graphics: Phaser.GameObjects.Graphics,
+    cx: number,
+    cy: number,
+    outer: number,
+    inner: number,
+    color: number,
+    alpha: number,
+  ): void {
+    const points: Array<{ x: number; y: number }> = [];
+    for (let point = 0; point < 10; point += 1) {
+      const radius = point % 2 === 0 ? outer : inner;
+      const angle = -Math.PI / 2 + (point * Math.PI) / 5;
+      points.push({ x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius });
+    }
+    graphics.fillStyle(color, alpha);
+    graphics.fillPoints(points, true);
   }
 
   private drawExit(graphics: Phaser.GameObjects.Graphics): void {

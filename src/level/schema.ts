@@ -19,6 +19,14 @@ const entitySchema = z.object({
   props: z.record(z.string(), z.unknown()).optional(),
 });
 
+const layerSchema = z.union([
+  tileRows,
+  z.object({
+    tiles: tileRows,
+    entities: z.array(entitySchema).default([]),
+  }),
+]);
+
 const trapSchema = z.object({
   id: z.string().min(1),
   layer: z.enum(["real", "print", "both"]).default("both"),
@@ -52,8 +60,8 @@ export const levelSchema = z.object({
     tile: z.literal(16),
   }),
   layers: z.object({
-    real: tileRows,
-    print: tileRows,
+    real: layerSchema,
+    print: layerSchema,
   }),
   entities: z.array(entitySchema).min(2),
   traps: z.array(trapSchema).default([]),
@@ -62,7 +70,10 @@ export const levelSchema = z.object({
     evidence: z.boolean(),
     hint: z.string().optional(),
     printBudget: z.number().min(0).optional(),
+    brochureAllowed: z.boolean().default(true),
   }),
 });
 
 export type LevelData = z.infer<typeof levelSchema>;
+export type LevelEntity = z.infer<typeof entitySchema>;
+export type LevelLayer = z.infer<typeof layerSchema>;

@@ -7,7 +7,7 @@ const KEY_MAP: Record<Action, string[]> = {
   left: ["A", "LEFT"],
   right: ["D", "RIGHT"],
   jump: ["W", "UP", "SPACE"],
-  brochure: ["E"],
+  brochure: ["X", "SHIFT"],
   pause: ["ESC", "P"],
   restart: ["R"],
 };
@@ -16,7 +16,7 @@ const PAD_BUTTON: Record<Action, number> = {
   left: 14,
   right: 15,
   jump: 0,
-  brochure: 2,
+  brochure: 3,
   pause: 9,
   restart: 8,
 };

@@ -14,6 +14,65 @@ describe("level schema and loader", () => {
     expect(level.geometry.tiles[15][3]).toBe("solid");
     expect(level.geometry.tiles[14][18]).toBe("spike");
     expect(level.geometry.tiles[12][8]).toBe("oneway");
+    expect(level.geometry.tiles[15][8]).toBe("empty");
+    expect(level.printGeometry.tiles[15][8]).toBe("solid");
+    expect(level.printGeometry.tiles[14][18]).toBe("empty");
+  });
+
+  it("accepts optional per-layer tile/entity objects", () => {
+    const layered = {
+      ...greybox,
+      layers: {
+        real: {
+          tiles: greybox.layers.real,
+          entities: [{ id: "real-platform", type: "platform", x: 4, y: 10, layer: "real" }],
+        },
+        print: {
+          tiles: greybox.layers.print,
+          entities: [{ id: "print-platform", type: "platform", x: 5, y: 10, layer: "print" }],
+        },
+      },
+    };
+
+    const level = parseLevel(layered);
+    expect(level.layerEntities.real[0]?.id).toBe("real-platform");
+    expect(level.layerEntities.print[0]?.id).toBe("print-platform");
+  });
+
+  it("rejects a print-only exit", () => {
+    const bad = {
+      ...greybox,
+      entities: greybox.entities.map((entity) =>
+        entity.type === "exit" ? { ...entity, layer: "print" } : entity,
+      ),
+    };
+
+    expect(() => parseLevel(bad)).toThrow(/print-only exit/i);
+  });
+
+  it("rejects hazards in the print layer", () => {
+    const badTile = {
+      ...greybox,
+      layers: {
+        ...greybox.layers,
+        print: greybox.layers.print.map((row, index) =>
+          index === 14 ? "#.................^^^........#" : row,
+        ),
+      },
+    };
+    expect(() => parseLevel(badTile)).toThrow(/hazards are real-only/i);
+
+    const badEntity = {
+      ...greybox,
+      layers: {
+        ...greybox.layers,
+        print: {
+          tiles: greybox.layers.print,
+          entities: [{ id: "print-hazard", type: "hazard", x: 2, y: 14, layer: "print" }],
+        },
+      },
+    };
+    expect(() => parseLevel(badEntity)).toThrow(/hazards are real-only/i);
   });
 
   it("rejects a grid that is not the room contract", () => {

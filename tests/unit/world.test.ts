@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTROL_TICKS } from "../../src/sim/constants";
+import { CONTROL_TICKS, METER_MAX } from "../../src/sim/constants";
 import { makeInput, NO_INPUT } from "../../src/sim/input";
 import { World } from "../../src/sim/world";
 import { fillRow, makeFloorWorld, makeGeometry, spawnTopLeft } from "./helpers";
@@ -68,5 +68,117 @@ describe("death and respawn", () => {
     expect(world.deaths).toBe(1);
     world.step(NO_INPUT);
     expect(world.deaths).toBe(1);
+  });
+});
+
+describe("brochure layers and meter", () => {
+  function bridgeWorld(): World {
+    const real = makeGeometry();
+    fillRow(real, 15, 0, 29, "solid");
+    fillRow(real, 15, 8, 10, "empty");
+
+    const print = makeGeometry();
+    fillRow(print, 15, 0, 29, "solid");
+
+    return new World({
+      geometry: real,
+      printGeometry: print,
+      spawn: spawnTopLeft(3),
+      exit: { x: 432, y: 224 },
+    });
+  }
+
+  it("commits the print layer immediately and crosses a print-only bridge", () => {
+    const world = bridgeWorld();
+    world.step(NO_INPUT);
+
+    expect(world.realGeometry.tiles[15][8]).toBe("empty");
+    expect(world.printGeometry.tiles[15][8]).toBe("solid");
+
+    world.step(makeInput({ brochurePressed: true }));
+    expect(world.brochure.layer).toBe("print");
+    expect(world.geometry.tiles[15][8]).toBe("solid");
+
+    for (let tick = 0; tick < 100; tick += 1) {
+      world.step(makeInput({ right: true }));
+    }
+
+    expect(world.player.x).toBeGreaterThan(176);
+    expect(world.deaths).toBe(0);
+  });
+
+  it("drains while up and freezes while paused", () => {
+    const world = makeFloorWorld();
+    world.step(NO_INPUT);
+    world.step(makeInput({ brochurePressed: true }));
+
+    for (let tick = 0; tick < 30; tick += 1) world.step(NO_INPUT);
+    const drained = world.meter.value;
+    expect(drained).toBeLessThan(METER_MAX);
+
+    world.setPaused(true);
+    world.step(NO_INPUT);
+    expect(world.meter.value).toBe(drained);
+    expect(world.tick).toBe(32);
+
+    world.setPaused(false);
+    world.step(NO_INPUT);
+    expect(world.tick).toBe(33);
+    expect(world.meter.value).toBeLessThan(drained);
+  });
+
+  it("force-lowers and locks when the meter empties", () => {
+    const world = makeFloorWorld();
+    world.step(NO_INPUT);
+    world.step(makeInput({ brochurePressed: true }));
+
+    for (let tick = 0; tick < 215; tick += 1) world.step(NO_INPUT);
+
+    expect(world.meter.value).toBe(0);
+    expect(world.meter.locked).toBe(true);
+    expect(world.brochure.layer).toBe("real");
+    expect(world.brochure.state).not.toBe("up");
+  });
+
+  it("denies the brochure in an Unphotographed room", () => {
+    const world = new World({
+      geometry: makeGeometry(),
+      spawn: spawnTopLeft(3),
+      exit: { x: 432, y: 224 },
+      brochureAllowed: false,
+    });
+    fillRow(world.realGeometry, 15, 0, 29, "solid");
+
+    world.step(makeInput({ brochurePressed: true }));
+
+    expect(world.brochure.layer).toBe("real");
+    expect(world.brochure.state).toBe("down");
+    expect(world.brochure.denied).toBe(true);
+  });
+
+  it("resets the meter and brochure on death", () => {    const geometry = makeGeometry();
+    fillRow(geometry, 15, 0, 29, "solid");
+    fillRow(geometry, 14, 5, 5, "spike");
+    const world = new World({
+      geometry,
+      spawn: spawnTopLeft(3),
+      exit: { x: 432, y: 224 },
+    });
+
+    world.step(NO_INPUT);
+    world.step(makeInput({ brochurePressed: true }));
+    for (let tick = 0; tick < 30; tick += 1) world.step(NO_INPUT);
+    expect(world.meter.value).toBeLessThan(METER_MAX);
+
+    world.brochure.reset();
+    world.meter.value = 0.5;
+    for (let tick = 0; tick < 60 && world.deaths === 0; tick += 1) {
+      world.step(makeInput({ right: true }));
+    }
+
+    expect(world.deaths).toBe(1);
+    expect(world.meter.value).toBe(METER_MAX);
+    expect(world.brochure.state).toBe("down");
+    expect(world.brochure.layer).toBe("real");
   });
 });

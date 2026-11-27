@@ -29,6 +29,18 @@ export const DEATH_FLASH_TICKS = 6;
 export const RESPAWN_TICKS = 18;
 export const CONTROL_TICKS = 21;
 
+export const BROCHURE_TRANSITION_TICKS = 6;
+export const BROCHURE_DENIED_TICKS = 6;
+
+export const METER_MAX = 3.0;
+export const METER_DRAIN_PER_SECOND = 0.9;
+export const METER_REFILL_PER_SECOND = 0.35;
+export const METER_REFILL_DELAY_TICKS = 24;
+export const METER_EMPTY_LOCK_TICKS = 36;
+export const METER_DRAIN_PER_TICK = METER_DRAIN_PER_SECOND / 60;
+export const METER_REFILL_PER_TICK = METER_REFILL_PER_SECOND / 60;
+
+
 export const COLORS = {
   ink: 0x101820,
   shadow: 0x2e3a42,

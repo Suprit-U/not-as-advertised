@@ -36,8 +36,8 @@ export class UiScene extends Phaser.Scene {
 
     this.status.setText(
       [
-        "GREYBOX 01   A/D move   SPACE jump   E brochure   R restart   ESC pause",
-        `TICK ${state.tick}   DEATHS ${state.deaths}   ${state.lifeState.toUpperCase()}`,
+        "GREYBOX 01   A/D move   SPACE jump   X/SHIFT brochure   R restart   ESC pause",
+        `TICK ${state.tick}   DEATHS ${state.deaths}   ${state.lifeState.toUpperCase()}   ${state.layer.toUpperCase()}   METER ${state.meter.toFixed(1)}`,
       ].join("\n"),
     );
     this.pausedText.setVisible(state.paused);

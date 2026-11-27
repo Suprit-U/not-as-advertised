@@ -1,5 +1,10 @@
 export type TileKind = "empty" | "solid" | "oneway" | "spike";
 
+export type Layer = "real" | "print";
+
+export type BrochureState = "down" | "raising" | "up" | "lowering";
+
+
 export interface LevelGeometry {
   width: number;
   height: number;
@@ -44,6 +49,11 @@ export interface WorldSnapshot {
   flashTicks: number;
   controlEnabled: boolean;
   spawn: Vec2;
+  layer: Layer;
+  brochureState: BrochureState;
+  meter: number;
+  meterLocked: boolean;
+  denied: boolean;
 }
 
 export interface DebugState extends WorldSnapshot {

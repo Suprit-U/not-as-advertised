@@ -36,6 +36,11 @@ const emptyState: DebugState = {
   flashTicks: 0,
   controlEnabled: false,
   spawn: { x: 0, y: 0 },
+  layer: "real",
+  brochureState: "down",
+  meter: 3,
+  meterLocked: false,
+  denied: false,
 };
 
 export function bootstrap(): void {

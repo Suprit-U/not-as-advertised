@@ -8,6 +8,11 @@ interface State {
   deaths: number;
   controlEnabled: boolean;
   spawn: { x: number; y: number };
+  layer: "real" | "print";
+  brochureState: "down" | "raising" | "up" | "lowering";
+  meter: number;
+  meterLocked: boolean;
+  denied: boolean;
 }
 
 async function state(page: import("@playwright/test").Page): Promise<State> {
@@ -18,7 +23,9 @@ async function state(page: import("@playwright/test").Page): Promise<State> {
   });
 }
 
-test("boots, moves, jumps, dies on spikes, and respawns", async ({ page }) => {
+test("boots, moves, jumps, toggles the brochure, crosses a print bridge, dies, and respawns", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -34,6 +41,8 @@ test("boots, moves, jumps, dies on spikes, and respawns", async ({ page }) => {
   await page.locator("canvas").click({ position: { x: 20, y: 20 } });
   const start = await state(page);
   expect(start.player.x).toBe(start.spawn.x);
+  expect(start.layer).toBe("real");
+  expect(start.meter).toBe(3);
 
   await page.keyboard.down("KeyD");
   await page.waitForTimeout(400);
@@ -46,6 +55,25 @@ test("boots, moves, jumps, dies on spikes, and respawns", async ({ page }) => {
   await page.waitForTimeout(120);
   const jumped = await state(page);
   expect(jumped.player.y).toBeLessThan(beforeJump.player.y - 5);
+
+  await page.keyboard.press("KeyX");
+  await expect
+    .poll(async () => (await state(page)).layer, { timeout: 2_000 })
+    .toBe("print");
+  await expect
+    .poll(async () => (await state(page)).meter, { timeout: 2_000 })
+    .toBeLessThan(3);
+
+  await page.keyboard.down("KeyD");
+  await expect
+    .poll(async () => (await state(page)).player.x, { timeout: 5_000 })
+    .toBeGreaterThan(180);
+  await page.keyboard.up("KeyD");
+
+  await page.keyboard.press("KeyX");
+  await expect
+    .poll(async () => (await state(page)).layer, { timeout: 2_000 })
+    .toBe("real");
 
   await page.keyboard.down("KeyD");
   await expect
@@ -63,5 +91,7 @@ test("boots, moves, jumps, dies on spikes, and respawns", async ({ page }) => {
   const respawned = await state(page);
   expect(respawned.player.x).toBe(respawned.spawn.x);
   expect(respawned.player.y).toBe(respawned.spawn.y);
+  expect(respawned.meter).toBe(3);
+  expect(respawned.layer).toBe("real");
   expect(errors).toEqual([]);
 });
