@@ -36,3 +36,15 @@ Accessed 27 November 2026. Each entry records the URL, whether the page was fetc
 - Single-review claims (Gfinity, GeeksVsGeeks, Confreaks) are treated as medium confidence and are not used for exact numbers unless corroborated.
 - NamuWiki and Speedrun.com are community sources: medium confidence for structure and tech, low confidence for counts and dates.
 - No sales, revenue, or unique-player figures were found. Review counts, likes, and view counts are engagement signals, not sales.
+
+## Phase 2 name check (27 Nov 2026)
+
+Quick web searches for candidate titles. This is not trademark clearance.
+
+- **Not As Advertised** — CHOSEN. No game of this title found; results were a *Skylanders SuperChargers* chapter and generic phrase usage.
+- **Terms of Stay** — backup. No game found; results were books.
+- **Would Not Recommend** — no game found; forum and advice threads only.
+- **Inspection Day** — rejected. Multiple itch.io games use it, including FCU Games' 2025 tower-inspection platformer, too close in premise.
+- **Late Checkout** — rejected. Existing Steam horror game by Ninety Pines (Sep 2026) and an itch.io title.
+- **One Star** — rejected. Existing Steam game by Spectrum Games (2017).
+- **Up to Code** — unused. Only a Cookie Clicker achievement and a phrase in *The Dark Delivers*; no game found.

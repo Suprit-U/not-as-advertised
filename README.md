@@ -6,7 +6,7 @@ A research-and-design workspace for an original single-screen trap platformer in
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | Phase deliverables, starting with the Phase 1 research dossier |
+| `docs/` | Phase deliverables: research dossier and original game concept |
 | `research/` | Source notes and URL-level evidence trails |
 | `design/` | Game design documents produced in later phases |
 | `tech/` | Technical plans, architecture, and implementation notes |
