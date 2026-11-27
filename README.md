@@ -6,7 +6,7 @@ A research-and-design workspace for an original single-screen trap platformer in
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | Phase deliverables: research dossier, game concept, development roadmap, technical architecture, MVP scope, and game design document |
+| `docs/` | Phase deliverables: research dossier, game concept, development roadmap, technical architecture, MVP scope, game design document, feature breakdown, and milestone roadmap |
 | `research/` | Source notes and URL-level evidence trails |
 | `design/` | Working design notes and prototypes produced after the GDD |
 | `tech/` | Technical plans, architecture, and implementation notes |
@@ -21,3 +21,5 @@ A research-and-design workspace for an original single-screen trap platformer in
 | `docs/04-technical-architecture.md` | Phase 4: engine choice, architecture, and schemas |
 | `docs/05-mvp-scope.md` | Phase 5: MVP boundary, eight rooms, and acceptance criteria |
 | `docs/06-gdd.md` | Phase 6A: game design document and design source of truth |
+| `docs/07-feature-breakdown.md` | Phase 6B: P0 feature list, dependencies, estimates, and slice subset |
+| `docs/08-milestone-roadmap.md` | Phase 6B: M0–M8 milestones, solo timelines, and kill criteria |
