@@ -278,3 +278,161 @@ describe("completion, replay, and review", () => {
     expect(snapshot.results).not.toBe(flow.results);
   });
 });
+
+describe("menus and settings flow", () => {
+  it("opens settings from the title and returns to the title selection", () => {
+    const flow = new GameFlow(rooms);
+
+    expect(flow.menu).toBe("title");
+    expect(flow.menuIndex).toBe(0);
+
+    expect(flow.handleInput(makeInput({ downPressed: true }))).toBe(true);
+    expect(flow.menuIndex).toBe(1);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    expect(flow.state).toBe("settings");
+    expect(flow.menu).toBe("settings");
+    expect(flow.menuIndex).toBe(0);
+
+    flow.handleInput(makeInput({ cancelPressed: true }));
+
+    expect(flow.state).toBe("title");
+    expect(flow.menu).toBe("title");
+    expect(flow.menuIndex).toBe(1);
+  });
+
+  it("restarts the current room from the pause menu", () => {
+    const flow = new GameFlow(rooms);
+    const world = stubWorld();
+    enterPlaying(flow, world);
+    const token = flow.resetToken;
+
+    flow.handleInput(makeInput({ pausePressed: true }));
+    expect(flow.paused).toBe(true);
+    expect(flow.menu).toBe("pause");
+
+    flow.handleInput(makeInput({ downPressed: true }));
+    expect(flow.menuIndex).toBe(1);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    expect(flow.state).toBe("intro");
+    expect(flow.paused).toBe(false);
+    expect(flow.roomIndex).toBe(0);
+    expect(flow.resetToken).toBe(token + 1);
+  });
+
+  it("quits to the title and clears slice results", () => {
+    const flow = new GameFlow(rooms);
+    const world = stubWorld();
+
+    enterPlaying(flow, world);
+    world.completed = true;
+    step(flow, world);
+    flow.next();
+    world.completed = false;
+    enterPlaying(flow, world);
+
+    expect(flow.results).toHaveLength(1);
+    expect(flow.roomIndex).toBe(1);
+
+    flow.handleInput(makeInput({ pausePressed: true }));
+    for (let index = 0; index < 4; index += 1) {
+      flow.handleInput(makeInput({ downPressed: true }));
+    }
+    expect(flow.menuIndex).toBe(4);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    expect(flow.state).toBe("title");
+    expect(flow.paused).toBe(false);
+    expect(flow.roomIndex).toBe(0);
+    expect(flow.results).toHaveLength(0);
+    expect(flow.menuIndex).toBe(0);
+  });
+
+  it("adjusts, clamps, and toggles settings", () => {
+    const flow = new GameFlow(rooms);
+    flow.handleInput(makeInput({ downPressed: true }));
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    expect(flow.state).toBe("settings");
+    const master = flow.settings.master;
+
+    flow.handleInput(makeInput({ rightPressed: true }));
+    expect(flow.settings.master).toBe(Math.min(100, master + 5));
+    flow.handleInput(makeInput({ leftPressed: true }));
+    flow.handleInput(makeInput({ leftPressed: true }));
+    expect(flow.settings.master).toBe(Math.max(0, master - 5));
+
+    for (let index = 0; index < 30; index += 1) {
+      flow.handleInput(makeInput({ rightPressed: true }));
+    }
+    expect(flow.settings.master).toBe(100);
+
+    for (let index = 0; index < 4; index += 1) {
+      flow.handleInput(makeInput({ downPressed: true }));
+    }
+    expect(flow.menuIndex).toBe(4);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+    expect(flow.settings.reducedMotion).toBe(true);
+
+    flow.handleInput(makeInput({ downPressed: true }));
+    flow.handleInput(makeInput({ downPressed: true }));
+    expect(flow.menuIndex).toBe(6);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+    expect(flow.settings.brochureMode).toBe("hold");
+
+    expect(flow.settingsRevision).toBeGreaterThan(0);
+    expect(flow.snapshot().settings).toEqual(flow.settings);
+  });
+
+  it("reaches credits from pause and returns to the pause selection", () => {
+    const flow = new GameFlow(rooms);
+    const world = stubWorld();
+    enterPlaying(flow, world);
+
+    flow.handleInput(makeInput({ pausePressed: true }));
+    for (let index = 0; index < 3; index += 1) {
+      flow.handleInput(makeInput({ downPressed: true }));
+    }
+    expect(flow.menuIndex).toBe(3);
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    expect(flow.state).toBe("credits");
+    expect(flow.menu).toBe("credits");
+
+    flow.handleInput(makeInput({ cancelPressed: true }));
+
+    expect(flow.state).toBe("playing");
+    expect(flow.paused).toBe(true);
+    expect(flow.menu).toBe("pause");
+    expect(flow.menuIndex).toBe(3);
+  });
+
+  it("activates menu rows by index for pointer input", () => {
+    const flow = new GameFlow(rooms);
+
+    flow.focusMenuIndex(2);
+    expect(flow.menuIndex).toBe(2);
+    flow.activateMenuIndex(2);
+
+    expect(flow.state).toBe("credits");
+
+    flow.activateMenuIndex(0);
+
+    expect(flow.state).toBe("title");
+    expect(flow.menuIndex).toBe(2);
+  });
+
+  it("uses the pointer delta to lower or raise a setting", () => {
+    const flow = new GameFlow(rooms);
+    flow.handleInput(makeInput({ downPressed: true }));
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    const master = flow.settings.master;
+    flow.activateMenuIndex(0, -1);
+    expect(flow.settings.master).toBe(Math.max(0, master - 5));
+
+    flow.activateMenuIndex(0, 1);
+    expect(flow.settings.master).toBe(master);
+  });
+});

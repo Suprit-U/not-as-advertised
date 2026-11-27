@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS, type GameSettings, type BrochureMode } from "./settings";
 import type { TickInput } from "./types";
 import type { World } from "./world";
 
@@ -7,8 +8,34 @@ export interface FlowRoom {
   par: number;
 }
 
-export type FlowState = "title" | "intro" | "playing" | "dead" | "complete" | "review";
+export type FlowState =
+  | "title"
+  | "intro"
+  | "playing"
+  | "dead"
+  | "complete"
+  | "review"
+  | "settings"
+  | "credits";
+
+export type MenuScreen = "title" | "pause" | "settings" | "credits";
 export type StayGrade = "Verified Stay" | "Clean Stay" | "Perfect Stay";
+export type SettingsKey =
+  | "master"
+  | "music"
+  | "sfx"
+  | "shake"
+  | "reducedMotion"
+  | "colourblind"
+  | "brochureMode";
+export type MenuItemKind = "action" | "slider" | "toggle" | "choice";
+
+export interface MenuItem {
+  id: string;
+  label: string;
+  kind: MenuItemKind;
+  key?: SettingsKey;
+}
 
 export interface RoomResult {
   roomId: string;
@@ -22,6 +49,10 @@ export interface RoomResult {
 export interface FlowSnapshot {
   state: FlowState;
   paused: boolean;
+  menu: MenuScreen | null;
+  menuIndex: number;
+  settings: GameSettings;
+  settingsRevision: number;
   roomIndex: number;
   roomId: string;
   title: string;
@@ -45,6 +76,46 @@ export const DEATH_CARD_TICKS = 150;
 export const TITLE_TICKS = 180;
 export const PROMPT_TICKS = 240;
 
+export const TITLE_MENU: readonly MenuItem[] = [
+  { id: "start", label: "1 Player", kind: "action" },
+  { id: "settings", label: "Settings", kind: "action" },
+  { id: "credits", label: "Credits", kind: "action" },
+];
+
+export const PAUSE_MENU: readonly MenuItem[] = [
+  { id: "resume", label: "Resume", kind: "action" },
+  { id: "restart", label: "Restart", kind: "action" },
+  { id: "settings", label: "Settings", kind: "action" },
+  { id: "credits", label: "Credits", kind: "action" },
+  { id: "quit", label: "Quit to Title", kind: "action" },
+];
+
+export const SETTINGS_MENU: readonly MenuItem[] = [
+  { id: "master", label: "Master volume", kind: "slider", key: "master" },
+  { id: "music", label: "Music volume", kind: "slider", key: "music" },
+  { id: "sfx", label: "SFX volume", kind: "slider", key: "sfx" },
+  { id: "shake", label: "Screen shake", kind: "slider", key: "shake" },
+  { id: "reduced-motion", label: "Reduced motion", kind: "toggle", key: "reducedMotion" },
+  { id: "colourblind", label: "Colourblind mode", kind: "toggle", key: "colourblind" },
+  { id: "brochure-mode", label: "Brochure", kind: "choice", key: "brochureMode" },
+  { id: "back", label: "Back", kind: "action" },
+];
+
+export const CREDITS_MENU: readonly MenuItem[] = [{ id: "back", label: "Back", kind: "action" }];
+
+export function menuItemsFor(menu: MenuScreen): readonly MenuItem[] {
+  switch (menu) {
+    case "title":
+      return TITLE_MENU;
+    case "pause":
+      return PAUSE_MENU;
+    case "settings":
+      return SETTINGS_MENU;
+    case "credits":
+      return CREDITS_MENU;
+  }
+}
+
 export function gradeFor(deaths: number, timeTicks: number, par: number): StayGrade {
   if (deaths === 0 && timeTicks < par * 60) return "Perfect Stay";
   if (deaths === 0) return "Clean Stay";
@@ -53,6 +124,8 @@ export function gradeFor(deaths: number, timeTicks: number, par: number): StayGr
 
 export class GameFlow {
   readonly rooms: FlowRoom[];
+  settings: GameSettings;
+  settingsRevision = 0;
   state: FlowState = "title";
   paused = false;
   roomIndex = 0;
@@ -68,14 +141,37 @@ export class GameFlow {
   private seenDeaths = 0;
   private currentDeaths = 0;
   private grade: StayGrade | null = null;
+  private readonly menuIndices: Record<MenuScreen, number> = {
+    title: 0,
+    pause: 0,
+    settings: 0,
+    credits: 0,
+  };
+  private returnState: FlowState = "title";
+  private returnMenu: MenuScreen = "title";
+  private returnIndex = 0;
 
-  constructor(rooms: FlowRoom[]) {
+  constructor(rooms: FlowRoom[], settings: GameSettings = DEFAULT_SETTINGS) {
     if (rooms.length === 0) throw new Error("GameFlow needs at least one room.");
     this.rooms = rooms;
+    this.settings = { ...settings };
   }
 
   get room(): FlowRoom {
     return this.rooms[this.roomIndex] ?? this.rooms[0];
+  }
+
+  get menu(): MenuScreen | null {
+    if (this.state === "settings") return "settings";
+    if (this.state === "credits") return "credits";
+    if (this.state === "title") return "title";
+    if (this.paused) return "pause";
+    return null;
+  }
+
+  get menuIndex(): number {
+    const menu = this.menu;
+    return menu ? this.menuIndices[menu] : 0;
   }
 
   get shouldStepWorld(): boolean {
@@ -92,21 +188,89 @@ export class GameFlow {
 
   togglePause(): void {
     if (this.state === "title" || this.state === "review") return;
+    if (this.state === "settings" || this.state === "credits") return;
     this.setPaused(!this.paused);
   }
 
   setPaused(paused: boolean): void {
-    if (this.state === "title" || this.state === "review") return;
+    if (
+      this.state === "title" ||
+      this.state === "review" ||
+      this.state === "settings" ||
+      this.state === "credits"
+    ) {
+      return;
+    }
+    if (paused && !this.paused) this.menuIndices.pause = 0;
     this.paused = paused;
+  }
+
+  /**
+   * Menu and pause input runs once per rendered frame, not inside the fixed
+   * step. Returns true when the frame was consumed by a menu.
+   */
+  handleInput(input: TickInput): boolean {
+    const menu = this.menu;
+
+    if (menu) {
+      if (input.pausePressed || input.cancelPressed) {
+        if (menu === "settings" || menu === "credits") {
+          this.back();
+          return true;
+        }
+        if (menu === "pause") {
+          this.setPaused(false);
+          return true;
+        }
+        return false;
+      }
+
+      if (input.upPressed) {
+        this.moveSelection(-1);
+        return true;
+      }
+      if (input.downPressed) {
+        this.moveSelection(1);
+        return true;
+      }
+
+      if (menu === "settings") {
+        if (input.leftPressed) {
+          this.adjustSelection(-1);
+          return true;
+        }
+        if (input.rightPressed) {
+          this.adjustSelection(1);
+          return true;
+        }
+      }
+
+      if (input.confirmPressed) {
+        this.confirmSelection();
+        return true;
+      }
+
+      return false;
+    }
+
+    if (input.pausePressed) {
+      if (this.state === "review") return false;
+      this.setPaused(true);
+      return true;
+    }
+
+    return false;
   }
 
   step(input: TickInput, world: World): void {
     if (this.paused) return;
 
     if (this.state === "title") {
-      if (input.jumpPressed) this.start();
+      if (input.jumpPressed || input.confirmPressed) this.confirmSelection();
       return;
     }
+
+    if (this.state === "settings" || this.state === "credits") return;
 
     if (this.state === "intro") {
       this.introTicks = Math.max(0, this.introTicks - 1);
@@ -185,7 +349,153 @@ export class GameFlow {
     this.beginRoom();
   }
 
+  restartRoom(): void {
+    if (this.state === "title" || this.state === "review") return;
+    this.paused = false;
+    this.beginRoom();
+  }
+
+  quitToTitle(): void {
+    this.state = "title";
+    this.paused = false;
+    this.roomIndex = 0;
+    this.results = [];
+    this.elapsedTicks = 0;
+    this.introTicks = INTRO_TICKS;
+    this.titleTicks = TITLE_TICKS;
+    this.promptTicks = 0;
+    this.deathCardTicks = 0;
+    this.deathCause = "";
+    this.grade = null;
+    this.seenDeaths = 0;
+    this.currentDeaths = 0;
+    this.menuIndices.title = 0;
+    this.menuIndices.pause = 0;
+    this.menuIndices.settings = 0;
+    this.menuIndices.credits = 0;
+    this.resetToken += 1;
+  }
+
+  focusMenuIndex(index: number): void {
+    const menu = this.menu;
+    if (!menu) return;
+    const items = menuItemsFor(menu);
+    if (index < 0 || index >= items.length) return;
+    this.menuIndices[menu] = index;
+  }
+
+  activateMenuIndex(index: number, delta = 1): void {
+    const menu = this.menu;
+    if (!menu) return;
+    const items = menuItemsFor(menu);
+    if (index < 0 || index >= items.length) return;
+    this.menuIndices[menu] = index;
+    this.confirmSelection(delta);
+  }
+
+  private moveSelection(delta: number): void {
+    const menu = this.menu;
+    if (!menu) return;
+    const items = menuItemsFor(menu);
+    const current = this.menuIndices[menu];
+    this.menuIndices[menu] = (current + delta + items.length) % items.length;
+  }
+
+  private confirmSelection(delta = 1): void {
+    const menu = this.menu;
+    if (!menu) return;
+    const index = this.menuIndices[menu];
+
+    switch (menu) {
+      case "title":
+        if (index === 0) this.start();
+        else if (index === 1) this.openSubmenu("settings");
+        else if (index === 2) this.openSubmenu("credits");
+        break;
+      case "pause":
+        if (index === 0) this.setPaused(false);
+        else if (index === 1) this.restartRoom();
+        else if (index === 2) this.openSubmenu("settings");
+        else if (index === 3) this.openSubmenu("credits");
+        else if (index === 4) this.quitToTitle();
+        break;
+      case "settings": {
+        const item = SETTINGS_MENU[index];
+        if (!item) break;
+        if (item.kind === "action") {
+          this.back();
+        } else if (item.key) {
+          this.adjustSetting(item.key, delta);
+        }
+        break;
+      }
+      case "credits":
+        this.back();
+        break;
+    }
+  }
+
+  private openSubmenu(target: "settings" | "credits"): void {
+    const parent = this.menu;
+    if (parent !== "title" && parent !== "pause") return;
+    this.returnState = this.state;
+    this.returnMenu = parent;
+    this.returnIndex = this.menuIndices[parent];
+    this.state = target;
+    this.menuIndices[target] = 0;
+  }
+
+  private back(): void {
+    if (this.state !== "settings" && this.state !== "credits") return;
+    this.state = this.returnState;
+    this.menuIndices[this.returnMenu] = this.returnIndex;
+  }
+
+  private adjustSelection(delta: number): void {
+    if (this.state !== "settings") return;
+    const item = SETTINGS_MENU[this.menuIndices.settings];
+    if (!item?.key) return;
+    this.adjustSetting(item.key, delta);
+  }
+
+  private adjustSetting(key: SettingsKey, delta: number): void {
+    const current = this.settings;
+
+    switch (key) {
+      case "master":
+      case "music":
+      case "sfx":
+        this.updateNumber(key, current[key] + delta * 5);
+        return;
+      case "shake":
+        this.updateNumber(key, current.shake + delta * 10);
+        return;
+      case "reducedMotion":
+        this.settings = { ...current, reducedMotion: !current.reducedMotion };
+        this.settingsRevision += 1;
+        return;
+      case "colourblind":
+        this.settings = { ...current, colourblind: !current.colourblind };
+        this.settingsRevision += 1;
+        return;
+      case "brochureMode": {
+        const next: BrochureMode = current.brochureMode === "hold" ? "toggle" : "hold";
+        this.settings = { ...current, brochureMode: next };
+        this.settingsRevision += 1;
+        return;
+      }
+    }
+  }
+
+  private updateNumber(key: "master" | "music" | "sfx" | "shake", value: number): void {
+    const next = Math.round(Math.min(100, Math.max(0, value)));
+    if (next === this.settings[key]) return;
+    this.settings = { ...this.settings, [key]: next };
+    this.settingsRevision += 1;
+  }
+
   private beginRoom(): void {
+    this.paused = false;
     this.state = "intro";
     this.introTicks = INTRO_TICKS;
     this.elapsedTicks = 0;
@@ -217,6 +527,10 @@ export class GameFlow {
     return {
       state: this.state,
       paused: this.paused,
+      menu: this.menu,
+      menuIndex: this.menuIndex,
+      settings: { ...this.settings },
+      settingsRevision: this.settingsRevision,
       roomIndex: this.roomIndex,
       roomId: this.room.id,
       title: this.room.title,

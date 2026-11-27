@@ -107,6 +107,25 @@ describe("brochure layers and meter", () => {
     expect(world.deaths).toBe(0);
   });
 
+  it("holds the brochure only while the button is held", () => {
+    const world = bridgeWorld();
+    world.brochureMode = "hold";
+
+    world.step(makeInput({ brochurePressed: true, brochureHeld: true }));
+    for (let tick = 0; tick < 6; tick += 1) {
+      world.step(makeInput({ brochureHeld: true }));
+    }
+
+    expect(world.brochure.layer).toBe("print");
+    expect(world.brochure.state).toBe("up");
+
+    world.step(NO_INPUT);
+    for (let tick = 0; tick < 6; tick += 1) world.step(NO_INPUT);
+
+    expect(world.brochure.layer).toBe("real");
+    expect(world.brochure.state).toBe("down");
+  });
+
   it("drains while up and freezes while paused", () => {
     const world = makeFloorWorld();
     world.step(NO_INPUT);

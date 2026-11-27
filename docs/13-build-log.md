@@ -221,3 +221,61 @@
 - Gamepad mapping is still untested on physical hardware; e2e is Chromium-only.
 
 **Next phase.** BUILD-5 / M5: menus and slice polish — settings, input remapping, juice, and the remaining presentation pass. Do not start BUILD-5 in this increment.
+
+---
+
+## BUILD-5 — M5 Menus and Slice Polish
+
+**Date:** 27 November 2026
+
+**Scope.** Turn the three-room slice into a demo that survives a stranger: title, pause, settings, and credits menus; persisted settings; keyboard, gamepad, and pointer activation; live shake, reduced-motion, colourblind, and brochure-mode options; and a tighter HUD pass. Keep the BUILD-4 flow and the three-room order green.
+
+**Decisions.**
+
+- **Menus live in the simulation flow.** `GameFlow` now owns `title`, `intro`, `playing`, `dead`, `complete`, `review`, `settings`, and `credits`, plus the current menu, focus index, and return state. Phaser only renders the snapshot and forwards pointer intents. The return state restores the exact parent and selection, so Settings and Credits opened from Pause return to Pause, not to the title.
+- **Pause and menu input run once per frame, outside the fixed step.** The clock is frozen while paused, so pause and menu handling cannot live inside `flow.step`; `handleInput` consumes menu edges every rendered frame while the world stays tick-frozen. Gameplay still steps only through the fixed 60 Hz clock.
+- **Settings are a small pure module.** `src/sim/settings.ts` defines the seven persisted values, a defaults object, clamping/sanitising, and a storage adapter. The key is `naa.settings.v1`. Corrupt JSON, partial objects, wrong types, NaN, and out-of-range values fall back field by field. The module has no Phaser dependency and is tested with an in-memory storage double.
+- **Settings changes are revisioned.** Every accepted change increments `settingsRevision`. `GameScene` watches the revision, writes the whole sanitised object to `localStorage`, and applies the live effects: camera shake scale, reduced-motion suppression, the colourblind palette and shape tells, and brochure hold-vs-toggle.
+- **Colourblind mode changes shape as well as hue.** The alternate palette uses Okabe–Ito-inspired blue/orange/green, spikes and hazard entities get a white cross, and the exit gets an extra outline. The three-star meter and the brochure layers remain readable without red/green separation.
+- **Brochure mode is a real control change.** Toggle keeps the M3 press-to-raise/press-to-lower behaviour. Hold raises only from the down state while the button is held and force-lowers on release, including during the six-tick transition.
+- **Menus are data, not scene-specific branches.** Title, pause, settings, and credits item lists live in `flow.ts`. The UI renders rows from the current snapshot, draws a focus ring around `menuIndex`, and makes every row a pointer/touch zone. Pointer hover moves focus; pointer click activates. The Pause menu includes Credits in addition to the required Resume/Restart/Settings/Quit so Credits is reachable from both parents.
+- **Input stays unified.** `ActionMap` now exposes up/down/left/right edges, confirm (Enter/Space/A), cancel (Esc/B), pause (Esc/P/Start), and held brochure input. Keyboard, gamepad, and the DEV-only debug injector feed the same edges. D-pad, A, B, and Start cover the gamepad path.
+- **The HUD stays three elements.** Bottom-left is still the three-star meter, now with a small vertical page flutter while the brochure is draining; top-centre is the room title for 180 ticks (three seconds); room 1 gets the one-time input prompt. Reduced motion removes the flutter and the death flash. No health, lives, coins, score, or default timer was added.
+- **The M4 loop is unchanged.** Intro timing and skip, named death card, complete card, next/replay, end-of-slice review, and the manifest order still drive the slice. Menus are additive.
+
+**Files added.**
+
+- `src/sim/settings.ts`.
+- `src/phaser/render/palette.ts`.
+- `tests/unit/settings.test.ts`.
+- `tests/e2e/menus.spec.ts`.
+
+**Files changed.**
+
+- `src/sim/flow.ts`, `src/sim/types.ts`, `src/sim/input.ts`, `src/sim/world.ts`.
+- `src/phaser/input/ActionMap.ts`.
+- `src/phaser/scenes/GameScene.ts`, `src/phaser/scenes/UiScene.ts`.
+- `tests/unit/flow.test.ts`, `tests/unit/world.test.ts`.
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean across the flow, settings, palette, scenes, input map, and tests. |
+| `npm test` | PASS | 10 files, 86 tests: flow 22, level 10, traps 12, world 9, player 6, collision 7, clock 5, brochure 5, settings 7, meter 3. |
+| `npm run test:e2e` | PASS | 2 Playwright tests, 10.8 s: the full slice, plus title → settings → back → start → pause → settings → resume → restart → credits → quit → reload with persisted settings. |
+| `npm run build` | PASS | 129 modules; JS 1,343.36 kB min / 360.12 kB gzip; CSS 0.21 kB; HTML 0.41 kB. Vite still warns the chunk exceeds 500 kB minified. |
+
+**Failures and fixes.** The first pause pass handled Escape before `clock.advance`, which meant paused frames never reached `flow.step` and menu input had no path. Pause and menu edges now run through `handleInput` once per rendered frame, while the world and clock stay frozen. The first hold-mode draft could force a lower on any frame without a held brochure, including debug-injected edge frames; it now raises only from the down state and lowers only when the state is not down. The e2e navigation initially raced the focus index after fast key presses; it now polls `menuIndex` and state after each transition. No command failed in the final pass.
+
+**Known issues.**
+
+- Bundle is 360.12 kB gzip, inside the 450 kB initial budget but above Vite's warning threshold; the custom Phaser build remains deferred to M7.
+- Audio is still out of scope, so master/music/SFX values persist and display but do not drive a mixer yet.
+- The slice is still three rooms. M6 must add rooms 4–8 and the remaining traps, then prove the eight-room manifest.
+- Settings are the only persisted state. Save, progression, settings backup, touch-specific controls, Tauri packaging, and final art are not implemented.
+- Gamepad mapping is implemented but still untested on physical hardware; pointer/touch activation is implemented but only exercised manually; e2e is Chromium-only.
+- Credits is reachable from both title and pause; the pause menu therefore has five rows rather than the four named in the brief.
+
+**Next phase.** BUILD-6 / M6: content complete — add rooms 4–8, the remaining trap recipes, the eight-room manifest, and the review pass. Keep the BUILD-5 menus, settings, and three-room slice green. Do not start BUILD-6 in this increment.

@@ -1,6 +1,6 @@
 # Level Devil Blueprint — *Not As Advertised*
 
-A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-4 adds the first-playable loop and a three-room vertical slice.
+A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-5 adds menus, persisted settings, and slice polish to the three-room vertical slice.
 
 ## The game
 
@@ -10,7 +10,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 ## Status
 
-**BUILD-4 complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, and M4 First Playable are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with eight primitives, six family recipes, four JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. The three-room slice runs Welcome Amenities → Poolside → Room with a View. Menus and slice polish are next (M5).
+**BUILD-5 complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, M4 First Playable, and M5 Menus & Slice Polish are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with eight primitives, six family recipes, four JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. BUILD-5 adds title/pause/settings/credits menus, keyboard/gamepad/pointer focus, persisted settings under `naa.settings.v1`, live shake/reduced-motion/colourblind/brochure-mode options, and the three-element HUD polish. The three-room slice runs Welcome Amenities → Poolside → Room with a View. Content complete is next (M6).
 
 ## Documents
 
@@ -28,7 +28,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | 10 | `docs/10-level-design-strategy.md` | 2,598 | Room grammar, lie budget, 90-room slate, authoring workflow. |
 | 11 | `docs/11-technical-challenges.md` | 2,400 | 18 technical failure modes with tests and fallbacks. |
 | 12 | `docs/12-final-recommendation.md` | 2,001 | Stack decision, scope, money, thresholds, IP, next actions. |
-| 13 | `docs/13-build-log.md` | 2,678 | BUILD-1–4 command log, decisions, known issues, and next phase. |
+| 13 | `docs/13-build-log.md` | 3,653 | BUILD-1–5 command log, decisions, known issues, and next phase. |
 
 ## Key decisions
 
@@ -50,16 +50,16 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | Path | Contents |
 |---|---|
 | `docs/` | The phase documents plus the build log. |
-| `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, flow, deterministic trap runtime, constants, types. |
+| `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, flow, settings, deterministic trap runtime, constants, types. |
 | `src/level/` | Zod level schema, JSON loader with real/print layers, manifest validation, and the three-room slice order. |
-| `src/phaser/` | Phaser scenes and the six-action input map. |
+| `src/phaser/` | Phaser scenes, the menu-aware input map, and the colourblind palette. |
 | `content/levels/` | Data-authored rooms: `greybox-01`, `arrival-01-01`, `arrival-01-02`, and `pool-01-02`. |
-| `tests/unit/` | Vitest simulation, flow, and schema tests (9 files, 71 tests). |
-| `tests/e2e/` | Playwright browser tests (1 full-slice test). |
+| `tests/unit/` | Vitest simulation, flow, settings, and schema tests (10 files, 86 tests). |
+| `tests/e2e/` | Playwright browser tests (2 tests: full slice and menus/settings). |
 | `research/` | Source notes, URLs, and the Phase 2 name check. |
 | `design/` | Empty; future working notes after the GDD. |
 | `tech/` | Empty; future implementation notes. |
 
 ## Next action
 
-BUILD-5 / M5: menus and slice polish. Add settings, input remapping, and presentation juice while keeping the BUILD-4 flow and three-room slice green. Do not start BUILD-5 in this increment. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
+BUILD-6 / M6: content complete. Add rooms 4–8, the remaining trap recipes, the eight-room manifest, and the review pass while keeping the BUILD-5 menus, settings, and three-room slice green. Do not start BUILD-6 in this increment. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.

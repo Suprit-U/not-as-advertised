@@ -10,6 +10,7 @@ import { Brochure } from "./brochure";
 import { overlaps, tileAt } from "./collision";
 import { Meter } from "./meter";
 import { createPlayer, resetPlayer, stepPlayer } from "./player";
+import type { BrochureMode } from "./settings";
 import { TrapRuntime, type TrapDefinition, type TrapEntity } from "./trap";
 import type {
   Layer,
@@ -47,6 +48,7 @@ export class World {
   readonly traps: TrapRuntime;
 
   brochureAllowed: boolean;
+  brochureMode: BrochureMode = "toggle";
   tick = 0;
   deaths = 0;
   lifeState: LifeState = "alive";
@@ -101,7 +103,15 @@ export class World {
       return;
     }
 
-    if (input.brochurePressed && !this.meter.locked) {
+    if (this.brochureMode === "hold") {
+      if (input.brochurePressed && !this.meter.locked && this.brochure.state === "down") {
+        const allowed = this.brochureAllowed && this.canSwapTo(this.targetLayer());
+        this.brochure.toggle(allowed);
+      }
+      if (!input.brochureHeld && this.brochure.state !== "down") {
+        this.brochure.forceLower();
+      }
+    } else if (input.brochurePressed && !this.meter.locked) {
       const allowed = this.brochureAllowed && this.canSwapTo(this.targetLayer());
       this.brochure.toggle(allowed);
     }

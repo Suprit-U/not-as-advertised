@@ -1,12 +1,32 @@
 import Phaser from "phaser";
 import { ROOM_HEIGHT, ROOM_WIDTH } from "../../sim/constants";
-import type { FlowSnapshot, RoomResult } from "../../sim/flow";
+import {
+  menuItemsFor,
+  type FlowSnapshot,
+  type MenuItem,
+  type MenuScreen,
+  type RoomResult,
+} from "../../sim/flow";
 
 const INK = "#101820";
 const PAPER = "#F4EBDD";
 const SUN = "#F2C14E";
 const HAZARD = "#D1495B";
 const MUTED = "#9FB0B8";
+const MAX_MENU_ROWS = 8;
+
+const CREDITS_TEXT = [
+  "Design, code, and traps",
+  "Level Devil Blueprint",
+  "",
+  "Engine: Phaser 3.90",
+  "Simulation: TypeScript",
+  "",
+  "Inspired by the design grammar of",
+  "Level Devil (Unept, 2025).",
+  "No Level Devil character, palette,",
+  "audio, or code is used.",
+].join("\n");
 
 function formatTicks(ticks: number): string {
   const totalSeconds = Math.max(0, ticks) / 60;
@@ -24,6 +44,32 @@ function resultLine(result: RoomResult): string {
   return `${result.title} — ${result.grade} · ${formatTicks(result.timeTicks)} · ${deaths}`;
 }
 
+function menuTitle(menu: MenuScreen): string {
+  switch (menu) {
+    case "title":
+      return "NOT AS ADVERTISED";
+    case "pause":
+      return "PAUSED";
+    case "settings":
+      return "SETTINGS";
+    case "credits":
+      return "CREDITS";
+  }
+}
+
+function menuHint(menu: MenuScreen): string {
+  switch (menu) {
+    case "title":
+      return "UP/DOWN move · ENTER select";
+    case "pause":
+      return "UP/DOWN move · ESC resume";
+    case "settings":
+      return "LEFT/RIGHT adjust · ESC back";
+    case "credits":
+      return "ESC back";
+  }
+}
+
 export class UiScene extends Phaser.Scene {
   private cardBg!: Phaser.GameObjects.Rectangle;
   private cardTitle!: Phaser.GameObjects.Text;
@@ -34,40 +80,40 @@ export class UiScene extends Phaser.Scene {
   private deathBg!: Phaser.GameObjects.Rectangle;
   private deathTitle!: Phaser.GameObjects.Text;
   private deathBody!: Phaser.GameObjects.Text;
-  private pauseBg!: Phaser.GameObjects.Rectangle;
-  private pauseText!: Phaser.GameObjects.Text;
+  private focusRing!: Phaser.GameObjects.Rectangle;
+  private readonly menuRows: Array<{ text: Phaser.GameObjects.Text; zone: Phaser.GameObjects.Zone }> =
+    [];
 
   constructor() {
     super("Ui");
   }
 
   create(): void {
-    this.cardBg = this.add
-      .rectangle(ROOM_WIDTH / 2, ROOM_HEIGHT / 2, 360, 150, 0x101820, 0.94)
-      .setStrokeStyle(1, 0xf2c14e, 0.85);
+    const cx = ROOM_WIDTH / 2;
+    const cy = ROOM_HEIGHT / 2;
 
+    this.cardBg = this.add
+      .rectangle(cx, cy, 360, 150, 0x101820, 0.93)
+      .setStrokeStyle(1, 0xf4ebdd, 0.25);
     this.cardTitle = this.add
-      .text(ROOM_WIDTH / 2, ROOM_HEIGHT / 2 - 48, "", {
+      .text(cx, cy - 48, "", {
         fontFamily: "monospace",
-        fontSize: "17px",
-        fontStyle: "bold",
+        fontSize: "18px",
         color: PAPER,
         align: "center",
       })
       .setOrigin(0.5);
-
     this.cardBody = this.add
-      .text(ROOM_WIDTH / 2, ROOM_HEIGHT / 2 - 10, "", {
+      .text(cx, cy - 10, "", {
         fontFamily: "monospace",
         fontSize: "9px",
         color: PAPER,
         align: "center",
-        lineSpacing: 5,
+        lineSpacing: 4,
       })
       .setOrigin(0.5);
-
     this.cardHint = this.add
-      .text(ROOM_WIDTH / 2, ROOM_HEIGHT / 2 + 52, "", {
+      .text(cx, cy + 52, "", {
         fontFamily: "monospace",
         fontSize: "8px",
         color: SUN,
@@ -76,94 +122,114 @@ export class UiScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.roomTitle = this.add
-      .text(ROOM_WIDTH / 2, 14, "", {
+      .text(cx, 14, "", {
         fontFamily: "monospace",
         fontSize: "10px",
         fontStyle: "bold",
         color: PAPER,
         align: "center",
       })
-      .setOrigin(0.5, 0);
-
+      .setOrigin(0.5);
     this.prompt = this.add
-      .text(ROOM_WIDTH / 2, ROOM_HEIGHT - 18, "", {
+      .text(cx, ROOM_HEIGHT - 18, "", {
         fontFamily: "monospace",
         fontSize: "8px",
-        color: PAPER,
+        color: MUTED,
         align: "center",
       })
-      .setOrigin(0.5, 1);
+      .setOrigin(0.5);
 
     this.deathBg = this.add
-      .rectangle(ROOM_WIDTH / 2, 52, 330, 54, 0x101820, 0.92)
-      .setStrokeStyle(1, 0xd1495b, 0.9);
-
+      .rectangle(cx, 52, 330, 54, 0x101820, 0.9)
+      .setStrokeStyle(1, 0xd1495b, 0.55);
     this.deathTitle = this.add
-      .text(ROOM_WIDTH / 2, 40, "STAY INTERRUPTED", {
+      .text(cx, 40, "STAY INTERRUPTED", {
         fontFamily: "monospace",
-        fontSize: "10px",
+        fontSize: "9px",
         fontStyle: "bold",
         color: HAZARD,
-        align: "center",
       })
       .setOrigin(0.5);
-
     this.deathBody = this.add
-      .text(ROOM_WIDTH / 2, 58, "", {
+      .text(cx, 56, "", {
         fontFamily: "monospace",
         fontSize: "8px",
         color: PAPER,
-        align: "center",
       })
       .setOrigin(0.5);
 
-    this.pauseBg = this.add
-      .rectangle(ROOM_WIDTH / 2, ROOM_HEIGHT / 2, 210, 74, 0x101820, 0.95)
-      .setStrokeStyle(1, 0x8e7dbe, 0.9);
+    this.focusRing = this.add
+      .rectangle(cx, 0, 300, 14, 0xf2c14e, 0.08)
+      .setStrokeStyle(1, 0xf2c14e, 0.9)
+      .setVisible(false);
 
-    this.pauseText = this.add
-      .text(ROOM_WIDTH / 2, ROOM_HEIGHT / 2, "PAUSED\nESC / P to resume", {
-        fontFamily: "monospace",
-        fontSize: "11px",
-        color: PAPER,
-        align: "center",
-        lineSpacing: 4,
-      })
-      .setOrigin(0.5);
+    for (let index = 0; index < MAX_MENU_ROWS; index += 1) {
+      const text = this.add
+        .text(cx, 0, "", {
+          fontFamily: "monospace",
+          fontSize: "9px",
+          color: PAPER,
+          align: "center",
+        })
+        .setOrigin(0.5)
+        .setVisible(false);
+      const zone = this.add.zone(cx, 0, 300, 14).setOrigin(0.5);
+      zone.setInteractive({ useHandCursor: true });
+      zone.on("pointerover", () => this.emitMenu("menu-focus", index));
+      zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        const delta = pointer.x < ROOM_WIDTH / 2 ? -1 : 1;
+        this.emitMenu("menu-activate", index, delta);
+      });
+      zone.setVisible(false);
+      this.menuRows.push({ text, zone });
+    }
 
-    this.hideCard();
-    this.hideDeath();
-    this.roomTitle.setVisible(false);
-    this.prompt.setVisible(false);
-    this.pauseBg.setVisible(false);
-    this.pauseText.setVisible(false);
+    this.hideAll();
   }
 
   update(): void {
-    const state = window.__NAA_STATE__;
-    const flow = state?.flow;
-    if (!state || !flow) {
+    const flow = window.__NAA_STATE__?.flow;
+    if (!flow) {
       this.hideAll();
       return;
     }
 
-    if (flow.paused) {
-      this.hideCard();
+    const menu = flow.menu;
+    if (menu) {
       this.hideDeath();
       this.roomTitle.setVisible(false);
       this.prompt.setVisible(false);
-      this.pauseBg.setVisible(true);
-      this.pauseText.setVisible(true);
+      this.renderMenu(flow, menu);
       return;
     }
 
-    this.pauseBg.setVisible(false);
-    this.pauseText.setVisible(false);
+    this.hideMenuRows();
+    this.renderGame(flow);
+  }
 
+  private renderGame(flow: FlowSnapshot): void {
     const playing = flow.state === "playing" || flow.state === "dead";
-    this.updateRoomTitle(flow, playing);
-    this.updatePrompt(flow, playing);
-    this.updateDeath(flow, playing);
+    const reducedMotion = flow.settings.reducedMotion;
+
+    const showRoomTitle = playing && flow.titleTicks > 0;
+    this.roomTitle.setVisible(showRoomTitle);
+    if (showRoomTitle) {
+      this.roomTitle.setText(flow.title);
+      this.roomTitle.setAlpha(reducedMotion ? 1 : Math.min(1, flow.titleTicks / 45));
+    }
+
+    const showPrompt = playing && flow.roomIndex === 0 && flow.promptTicks > 0;
+    this.prompt.setVisible(showPrompt);
+    if (showPrompt) {
+      this.prompt.setText("A/D move · SPACE jump · X brochure · ESC pause");
+      this.prompt.setAlpha(reducedMotion ? 1 : Math.min(1, flow.promptTicks / 45));
+    }
+
+    const showDeath = playing && flow.deathCardTicks > 0;
+    this.deathBg.setVisible(showDeath);
+    this.deathTitle.setVisible(showDeath);
+    this.deathBody.setVisible(showDeath);
+    if (showDeath) this.deathBody.setText(flow.deathCause.toUpperCase());
 
     switch (flow.state) {
       case "title":
@@ -176,36 +242,29 @@ export class UiScene extends Phaser.Scene {
         break;
       case "intro":
         this.showCard(
-          flow.title,
-          `Room ${flow.roomIndex + 1} of ${flow.roomCount}\nPar ${formatSeconds(flow.par)} · Press SPACE to skip`,
-          flow.roomIndex === 0 ? "A/D move · SPACE jump · X brochure" : "",
+          `ROOM ${flow.roomIndex + 1} OF ${flow.roomCount}`,
+          `${flow.title}\nPar ${formatSeconds(flow.par)}`,
+          "SPACE / JUMP to skip",
+          14,
+        );
+        break;
+      case "complete":
+        this.showCard(
+          "STAY COMPLETE",
+          `${flow.title}\n${flow.grade ?? "Verified Stay"} · ${formatTicks(flow.elapsedTicks)} · Par ${formatSeconds(flow.par)} · ${flow.deaths} deaths`,
+          flow.roomIndex < flow.roomCount - 1
+            ? "SPACE next · R replay"
+            : "SPACE review · R replay",
           15,
         );
         break;
-      case "complete": {
-        const grade = (flow.grade ?? "Verified Stay").toUpperCase();
-        const next =
-          flow.roomIndex < flow.roomCount - 1
-            ? "SPACE: next room    R: replay room"
-            : "SPACE: review stay    R: replay room";
-        this.showCard(
-          grade,
-          `${flow.title}\nTime ${formatTicks(flow.elapsedTicks)} · Par ${formatSeconds(flow.par)} · Deaths ${flow.deaths}`,
-          next,
-          16,
-        );
-        break;
-      }
       case "review": {
-        const results = flow.results.map(resultLine).join("\n");
-        const totalTicks = flow.results.reduce((sum, result) => sum + result.timeTicks, 0);
-        const totalDeaths = flow.results.reduce((sum, result) => sum + result.deaths, 0);
-        this.showCard(
-          "STAY REVIEW",
-          `${results || "No rooms completed."}\n\nTotal ${formatTicks(totalTicks)} · ${totalDeaths} deaths`,
-          "SPACE: restart the slice",
-          13,
-        );
+        const body = [
+          ...flow.results.map(resultLine),
+          "",
+          `Total: ${flow.results.length} rooms · ${formatTicks(flow.results.reduce((sum, result) => sum + result.timeTicks, 0))}`,
+        ].join("\n");
+        this.showCard("STAY REVIEW", body, "SPACE / R to check in again", 15, 190);
         break;
       }
       default:
@@ -214,36 +273,113 @@ export class UiScene extends Phaser.Scene {
     }
   }
 
-  private updateRoomTitle(flow: FlowSnapshot, playing: boolean): void {
-    const visible = playing && flow.titleTicks > 0;
-    this.roomTitle.setVisible(visible);
-    if (!visible) return;
-    this.roomTitle.setText(flow.title.toUpperCase());
-    this.roomTitle.setAlpha(Math.min(1, flow.titleTicks / 45));
+  private renderMenu(flow: FlowSnapshot, menu: MenuScreen): void {
+    const items = menuItemsFor(menu);
+    const isCredits = menu === "credits";
+    const height = isCredits ? 210 : menu === "title" ? 170 : Math.max(150, 86 + items.length * 16);
+    const titleY = ROOM_HEIGHT / 2 - height / 2 + 24;
+    const hintY = ROOM_HEIGHT / 2 + height / 2 - 16;
+
+    this.cardBg.setVisible(true).setSize(360, height).setPosition(ROOM_WIDTH / 2, ROOM_HEIGHT / 2);
+    this.cardTitle
+      .setVisible(true)
+      .setFontSize(menu === "title" ? 18 : 15)
+      .setText(menuTitle(menu))
+      .setPosition(ROOM_WIDTH / 2, titleY);
+    this.cardHint
+      .setVisible(true)
+      .setText(menuHint(menu))
+      .setPosition(ROOM_WIDTH / 2, hintY);
+
+    if (isCredits) {
+      this.cardBody
+        .setVisible(true)
+        .setFontSize(8)
+        .setText(CREDITS_TEXT)
+        .setPosition(ROOM_WIDTH / 2, ROOM_HEIGHT / 2 - 4);
+    } else if (menu === "title") {
+      this.cardBody
+        .setVisible(true)
+        .setFontSize(9)
+        .setText("A three-room stay.\nThe brochure is not to scale.")
+        .setPosition(ROOM_WIDTH / 2, titleY + 22);
+    } else {
+      this.cardBody.setVisible(false);
+    }
+
+    const rowStart = isCredits
+      ? ROOM_HEIGHT / 2 + 62
+      : menu === "title"
+        ? titleY + 52
+        : titleY + 30;
+
+    for (let index = 0; index < MAX_MENU_ROWS; index += 1) {
+      const row = this.menuRows[index];
+      const item = items[index];
+      if (!row) continue;
+
+      if (!item) {
+        row.text.setVisible(false);
+        row.zone.setVisible(false);
+        continue;
+      }
+
+      row.text
+        .setVisible(true)
+        .setText(this.formatItem(flow, item))
+        .setColor(index === flow.menuIndex ? SUN : PAPER)
+        .setPosition(ROOM_WIDTH / 2, rowStart + index * 16);
+      row.zone.setVisible(true).setPosition(ROOM_WIDTH / 2, rowStart + index * 16);
+    }
+
+    this.focusRing
+      .setVisible(items.length > 0)
+      .setSize(300, 14)
+      .setPosition(ROOM_WIDTH / 2, rowStart + flow.menuIndex * 16);
   }
 
-  private updatePrompt(flow: FlowSnapshot, playing: boolean): void {
-    const visible = playing && flow.promptTicks > 0;
-    this.prompt.setVisible(visible);
-    if (!visible) return;
-    this.prompt.setText("A/D move   SPACE jump   X brochure   ESC pause");
-    this.prompt.setAlpha(Math.min(1, flow.promptTicks / 45));
+  private formatItem(flow: FlowSnapshot, item: MenuItem): string {
+    if (!item.key) return item.label;
+    const value = flow.settings[item.key];
+
+    if (item.kind === "slider") return `${item.label}  < ${value} >`;
+    if (item.kind === "toggle") return `${item.label}  [ ${value ? "ON" : "OFF"} ]`;
+    if (item.kind === "choice") return `${item.label}  [ ${String(value).toUpperCase()} ]`;
+    return item.label;
   }
 
-  private updateDeath(flow: FlowSnapshot, playing: boolean): void {
-    const visible = playing && flow.deathCardTicks > 0;
-    this.deathBg.setVisible(visible);
-    this.deathTitle.setVisible(visible);
-    this.deathBody.setVisible(visible);
-    if (!visible) return;
-    this.deathBody.setText(flow.deathCause || "unadvertised hazard");
+  private showCard(
+    title: string,
+    body: string,
+    hint: string,
+    titleSize: number,
+    height = 150,
+  ): void {
+    const cx = ROOM_WIDTH / 2;
+    const cy = ROOM_HEIGHT / 2;
+    this.cardBg.setVisible(true).setSize(360, height).setPosition(cx, cy);
+    this.cardTitle
+      .setVisible(true)
+      .setFontSize(titleSize)
+      .setText(title)
+      .setPosition(cx, cy - height / 2 + 22);
+    this.cardBody.setVisible(true).setFontSize(9).setText(body).setPosition(cx, cy + 2);
+    this.cardHint
+      .setVisible(hint.length > 0)
+      .setText(hint)
+      .setPosition(cx, cy + height / 2 - 16);
   }
 
-  private showCard(title: string, body: string, hint: string, size: number): void {
-    this.cardBg.setVisible(true);
-    this.cardTitle.setVisible(true).setFontSize(size).setText(title);
-    this.cardBody.setVisible(true).setText(body);
-    this.cardHint.setVisible(hint.length > 0).setText(hint);
+  private emitMenu(event: "menu-focus" | "menu-activate", index: number, delta = 1): void {
+    this.scene.get("Game").events.emit(event, index, delta);
+  }
+
+  private hideMenuRows(): void {
+    for (const row of this.menuRows) {
+      row.text.setVisible(false);
+      row.zone.setVisible(false);
+    }
+    this.focusRing.setVisible(false);
   }
 
   private hideCard(): void {
@@ -262,9 +398,8 @@ export class UiScene extends Phaser.Scene {
   private hideAll(): void {
     this.hideCard();
     this.hideDeath();
+    this.hideMenuRows();
     this.roomTitle.setVisible(false);
     this.prompt.setVisible(false);
-    this.pauseBg.setVisible(false);
-    this.pauseText.setVisible(false);
   }
 }

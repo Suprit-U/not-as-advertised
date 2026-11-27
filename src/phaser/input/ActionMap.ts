@@ -1,29 +1,50 @@
 import Phaser from "phaser";
 import type { TickInput } from "../../sim/types";
 
-export type Action = "left" | "right" | "jump" | "brochure" | "pause" | "restart";
+export type Action =
+  | "left"
+  | "right"
+  | "up"
+  | "down"
+  | "jump"
+  | "confirm"
+  | "brochure"
+  | "pause"
+  | "cancel"
+  | "restart";
 
 const KEY_MAP: Record<Action, string[]> = {
   left: ["A", "LEFT"],
   right: ["D", "RIGHT"],
+  up: ["W", "UP"],
+  down: ["S", "DOWN"],
   jump: ["W", "UP", "SPACE"],
+  confirm: ["ENTER"],
   brochure: ["X", "SHIFT"],
   pause: ["ESC", "P"],
+  cancel: ["ESC"],
   restart: ["R"],
 };
 
 const PAD_BUTTON: Record<Action, number> = {
   left: 14,
   right: 15,
+  up: 12,
+  down: 13,
   jump: 0,
+  confirm: 0,
   brochure: 3,
   pause: 9,
+  cancel: 1,
   restart: 8,
 };
 
+const ACTIONS = Object.keys(KEY_MAP) as Action[];
+
 /**
- * Maps keyboard and gamepad into the six simulation actions. Edge presses are
- * queued and consumed once per tick; held state is sampled at consume time.
+ * Maps keyboard and gamepad into simulation actions. Edge presses are queued
+ * and consumed once per tick; held state is sampled at consume time. Menu
+ * actions share the same edges so keyboard, pad, and debug input stay aligned.
  */
 export class ActionMap {
   private readonly scene: Phaser.Scene;
@@ -33,9 +54,13 @@ export class ActionMap {
   private previous: Record<Action, boolean> = {
     left: false,
     right: false,
+    up: false,
+    down: false,
     jump: false,
+    confirm: false,
     brochure: false,
     pause: false,
+    cancel: false,
     restart: false,
   };
 
@@ -44,7 +69,7 @@ export class ActionMap {
     const keyboard = scene.input.keyboard;
     if (!keyboard) return;
 
-    for (const action of Object.keys(KEY_MAP) as Action[]) {
+    for (const action of ACTIONS) {
       const keys = KEY_MAP[action].map((code) => {
         const key = keyboard.addKey(code, true, false);
         key.on("down", () => this.pressed.add(action));
@@ -69,11 +94,18 @@ export class ActionMap {
 
     const held: Record<Action, boolean> = {
       left: this.isKeyDown("left") || this.debugHeld.has("left") || Boolean(pad?.left) || stickX < -0.4,
-      right: this.isKeyDown("right") || this.debugHeld.has("right") || Boolean(pad?.right) || stickX > 0.4,
+      right:
+        this.isKeyDown("right") || this.debugHeld.has("right") || Boolean(pad?.right) || stickX > 0.4,
+      up: this.isKeyDown("up") || this.debugHeld.has("up") || Boolean(pad?.up),
+      down: this.isKeyDown("down") || this.debugHeld.has("down") || Boolean(pad?.down),
       jump:
         this.isKeyDown("jump") ||
         this.debugHeld.has("jump") ||
         Boolean(pad?.buttons[PAD_BUTTON.jump]?.pressed),
+      confirm:
+        this.isKeyDown("confirm") ||
+        this.debugHeld.has("confirm") ||
+        Boolean(pad?.buttons[PAD_BUTTON.confirm]?.pressed),
       brochure:
         this.isKeyDown("brochure") ||
         this.debugHeld.has("brochure") ||
@@ -82,13 +114,17 @@ export class ActionMap {
         this.isKeyDown("pause") ||
         this.debugHeld.has("pause") ||
         Boolean(pad?.buttons[PAD_BUTTON.pause]?.pressed),
+      cancel:
+        this.isKeyDown("cancel") ||
+        this.debugHeld.has("cancel") ||
+        Boolean(pad?.buttons[PAD_BUTTON.cancel]?.pressed),
       restart:
         this.isKeyDown("restart") ||
         this.debugHeld.has("restart") ||
         Boolean(pad?.buttons[PAD_BUTTON.restart]?.pressed),
     };
 
-    for (const action of Object.keys(held) as Action[]) {
+    for (const action of ACTIONS) {
       if (held[action] && !this.previous[action]) {
         this.pressed.add(action);
       }
@@ -101,10 +137,17 @@ export class ActionMap {
     return {
       left: held.left,
       right: held.right,
+      upPressed: edges.has("up"),
+      downPressed: edges.has("down"),
+      leftPressed: edges.has("left"),
+      rightPressed: edges.has("right"),
       jumpPressed: edges.has("jump"),
       jumpHeld: held.jump,
+      confirmPressed: edges.has("confirm") || edges.has("jump"),
       brochurePressed: edges.has("brochure"),
+      brochureHeld: held.brochure,
       pausePressed: edges.has("pause"),
+      cancelPressed: edges.has("cancel"),
       restartPressed: edges.has("restart"),
     };
   }

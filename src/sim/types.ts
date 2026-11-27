@@ -37,10 +37,17 @@ export type LifeState = "alive" | "dying" | "respawning";
 export interface TickInput {
   left: boolean;
   right: boolean;
+  upPressed: boolean;
+  downPressed: boolean;
+  leftPressed: boolean;
+  rightPressed: boolean;
   jumpPressed: boolean;
   jumpHeld: boolean;
+  confirmPressed: boolean;
   brochurePressed: boolean;
+  brochureHeld: boolean;
   pausePressed: boolean;
+  cancelPressed: boolean;
   restartPressed: boolean;
 }
 
