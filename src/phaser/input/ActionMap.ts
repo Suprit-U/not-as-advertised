@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { TickInput } from "../../sim/types";
 
-type Action = "left" | "right" | "jump" | "brochure" | "pause" | "restart";
+export type Action = "left" | "right" | "jump" | "brochure" | "pause" | "restart";
 
 const KEY_MAP: Record<Action, string[]> = {
   left: ["A", "LEFT"],
@@ -29,6 +29,7 @@ export class ActionMap {
   private readonly scene: Phaser.Scene;
   private readonly keys = new Map<Action, Phaser.Input.Keyboard.Key[]>();
   private readonly pressed = new Set<Action>();
+  private readonly debugHeld = new Set<Action>();
   private previous: Record<Action, boolean> = {
     left: false,
     right: false,
@@ -53,20 +54,37 @@ export class ActionMap {
     }
   }
 
+  setDebugAction(action: Action, down: boolean): void {
+    if (down) {
+      if (!this.debugHeld.has(action)) this.pressed.add(action);
+      this.debugHeld.add(action);
+    } else {
+      this.debugHeld.delete(action);
+    }
+  }
+
   consumeTick(): TickInput {
     const pad = this.scene.input.gamepad?.getPad(0) ?? null;
     const stickX = pad?.leftStick?.x ?? 0;
 
     const held: Record<Action, boolean> = {
-      left: this.isKeyDown("left") || Boolean(pad?.left) || stickX < -0.4,
-      right: this.isKeyDown("right") || Boolean(pad?.right) || stickX > 0.4,
-      jump: this.isKeyDown("jump") || Boolean(pad?.buttons[PAD_BUTTON.jump]?.pressed),
+      left: this.isKeyDown("left") || this.debugHeld.has("left") || Boolean(pad?.left) || stickX < -0.4,
+      right: this.isKeyDown("right") || this.debugHeld.has("right") || Boolean(pad?.right) || stickX > 0.4,
+      jump:
+        this.isKeyDown("jump") ||
+        this.debugHeld.has("jump") ||
+        Boolean(pad?.buttons[PAD_BUTTON.jump]?.pressed),
       brochure:
         this.isKeyDown("brochure") ||
+        this.debugHeld.has("brochure") ||
         Boolean(pad?.buttons[PAD_BUTTON.brochure]?.pressed),
-      pause: this.isKeyDown("pause") || Boolean(pad?.buttons[PAD_BUTTON.pause]?.pressed),
+      pause:
+        this.isKeyDown("pause") ||
+        this.debugHeld.has("pause") ||
+        Boolean(pad?.buttons[PAD_BUTTON.pause]?.pressed),
       restart:
         this.isKeyDown("restart") ||
+        this.debugHeld.has("restart") ||
         Boolean(pad?.buttons[PAD_BUTTON.restart]?.pressed),
     };
 

@@ -4,6 +4,7 @@ import {
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
   RESPAWN_TICKS,
+  TILE_SIZE,
 } from "./constants";
 import { Brochure } from "./brochure";
 import { overlaps, tileAt } from "./collision";
@@ -28,6 +29,7 @@ export interface WorldInit {
   brochureAllowed?: boolean;
   traps?: TrapDefinition[];
   entities?: TrapEntity[];
+  deathCause?: string;
 }
 
 /**
@@ -49,8 +51,11 @@ export class World {
   deaths = 0;
   lifeState: LifeState = "alive";
   paused = false;
+  completed = false;
+  lastDeathCause = "";
 
   private readonly initialBrochureAllowed: boolean;
+  private readonly defaultDeathCause: string;
   private deathTick = 0;
 
   constructor(init: WorldInit) {
@@ -60,6 +65,7 @@ export class World {
     this.exit = { ...init.exit };
     this.brochureAllowed = init.brochureAllowed ?? true;
     this.initialBrochureAllowed = this.brochureAllowed;
+    this.defaultDeathCause = init.deathCause ?? "unadvertised hazard";
     this.player = createPlayer(this.spawn);
     this.traps = new TrapRuntime(init.traps ?? [], init.entities ?? []);
   }
@@ -117,6 +123,9 @@ export class World {
       },
     });
 
+    this.checkExit();
+    if (this.completed) return;
+
     this.checkHazards(this.traps.getHazards(this.brochure.layer));
   }
 
@@ -128,6 +137,8 @@ export class World {
     this.meter.reset();
     this.traps.reset();
     this.brochureAllowed = this.initialBrochureAllowed;
+    this.completed = false;
+    this.lastDeathCause = "";
   }
 
   private targetLayer(): Layer {
@@ -168,9 +179,28 @@ export class World {
     return true;
   }
 
-  private kill(): void {
+  private checkExit(): void {
+    if (this.completed) return;
+    if (
+      overlaps(
+        this.player.x,
+        this.player.y,
+        PLAYER_WIDTH,
+        PLAYER_HEIGHT,
+        this.exit.x,
+        this.exit.y,
+        TILE_SIZE,
+        TILE_SIZE,
+      )
+    ) {
+      this.completed = true;
+    }
+  }
+
+  private kill(cause = this.defaultDeathCause): void {
     if (this.lifeState !== "alive") return;
     this.deaths += 1;
+    this.lastDeathCause = cause;
     this.lifeState = "dying";
     this.deathTick = this.tick;
     this.player.vx = 0;
@@ -261,6 +291,9 @@ export class World {
       meterLocked: this.meter.locked,
       denied: this.brochure.denied,
       traps: this.traps.snapshots(),
+      completed: this.completed,
+      lastDeathCause: this.lastDeathCause,
+      exit: { ...this.exit },
     };
   }
 }

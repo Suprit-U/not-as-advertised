@@ -1,26 +1,38 @@
 import Phaser from "phaser";
+import { SLICE_MANIFEST } from "../../../content/levels/manifest";
 import { publishDebugState } from "../../app/debug";
-import { loadRoom } from "../../level/rooms";
+import { loadSliceRoom } from "../../level/rooms";
 import { FixedStepClock } from "../../sim/clock";
-import { COLORS, METER_MAX, PLAYER_HEIGHT, PLAYER_WIDTH, ROOM_HEIGHT, ROOM_WIDTH, TILE_SIZE } from "../../sim/constants";
+import {
+  COLORS,
+  METER_MAX,
+  PLAYER_HEIGHT,
+  PLAYER_WIDTH,
+  ROOM_HEIGHT,
+  ROOM_WIDTH,
+  TILE_SIZE,
+} from "../../sim/constants";
+import { GameFlow } from "../../sim/flow";
 import { World } from "../../sim/world";
-import type { DebugState } from "../../sim/types";
+import type { DebugState, TickInput } from "../../sim/types";
 import { ActionMap } from "../input/ActionMap";
 
 export class GameScene extends Phaser.Scene {
+  private flow!: GameFlow;
   private world!: World;
   private graphics!: Phaser.GameObjects.Graphics;
   private actionMap!: ActionMap;
   private readonly clock = new FixedStepClock();
-  private paused = false;
+  private loadedRoomIndex = -1;
+  private loadedResetToken = -1;
 
   constructor() {
     super("Game");
   }
 
   create(): void {
-    const requested = new URLSearchParams(window.location.search).get("level") ?? "greybox-01";
-    this.world = new World(loadRoom(requested));
+    this.flow = new GameFlow([...SLICE_MANIFEST]);
+    this.loadWorld();
     this.actionMap = new ActionMap(this);
     this.graphics = this.add.graphics();
     this.cameras.main.setBackgroundColor("#101820");
@@ -29,6 +41,7 @@ export class GameScene extends Phaser.Scene {
     document.addEventListener("visibilitychange", this.handleVisibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown);
 
+    this.registerDebugApi();
     this.scene.launch("Ui");
     this.render();
     this.publish();
@@ -38,17 +51,32 @@ export class GameScene extends Phaser.Scene {
     const input = this.actionMap.consumeTick();
 
     if (input.pausePressed) {
-      this.setPaused(!this.paused);
+      this.flow.togglePause();
+      this.syncPause();
       this.render();
       this.publish();
       return;
     }
 
-    if (!this.paused) {
-      const steps = this.clock.advance(delta / 1000);
-      for (let step = 0; step < steps; step += 1) {
-        this.world.step(input);
+    const steps = this.clock.advance(delta / 1000);
+    let stepInput: TickInput = input;
+    for (let step = 0; step < steps; step += 1) {
+      if (this.flow.shouldStepWorld) this.world.step(stepInput);
+      this.flow.step(stepInput, this.world);
+
+      if (this.needsReload()) {
+        this.loadWorld();
+        break;
       }
+
+      // Edge presses belong to the first fixed step of a frame only.
+      stepInput = {
+        ...stepInput,
+        jumpPressed: false,
+        brochurePressed: false,
+        pausePressed: false,
+        restartPressed: false,
+      };
     }
 
     this.render();
@@ -58,16 +86,54 @@ export class GameScene extends Phaser.Scene {
   getDebugState(): DebugState {
     return {
       ready: true,
-      paused: this.paused,
+      paused: this.flow.paused,
       ...this.world.snapshot(),
+      flow: this.flow.snapshot(),
     };
   }
 
-  private setPaused(paused: boolean): void {
-    this.paused = paused;
+  private loadWorld(): void {
+    const snapshot = this.flow.snapshot();
+    this.world = new World(loadSliceRoom(snapshot.roomIndex));
+    this.loadedRoomIndex = snapshot.roomIndex;
+    this.loadedResetToken = snapshot.resetToken;
+    this.world.setPaused(this.flow.paused);
+    this.clock.reset();
+    this.clock.setPaused(this.flow.paused);
+  }
+
+  private needsReload(): boolean {
+    return (
+      this.flow.roomIndex !== this.loadedRoomIndex ||
+      this.flow.resetToken !== this.loadedResetToken
+    );
+  }
+
+  private syncPause(): void {
+    const paused = this.flow.paused;
     this.world.setPaused(paused);
     this.clock.setPaused(paused);
     if (!paused) this.clock.reset();
+  }
+
+  private debugWarp(x: number, y: number): void {
+    const player = this.world.player;
+    player.x = x;
+    player.y = y;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    this.render();
+    this.publish();
+  }
+
+  private registerDebugApi(): void {
+    if (!import.meta.env.DEV) return;
+    const api = window.__NAA__;
+    if (!api) return;
+    api.debugWarp = (x, y) => this.debugWarp(x, y);
+    api.debugState = () => this.getDebugState();
+    api.debugInput = (action, down) => this.actionMap.setDebugAction(action, down);
   }
 
   private publish(): void {
@@ -234,15 +300,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readonly handleBlur = (): void => {
-    this.setPaused(true);
+    this.flow.setPaused(true);
+    this.syncPause();
   };
 
   private readonly handleVisibility = (): void => {
-    if (document.visibilityState === "hidden") this.setPaused(true);
+    if (document.visibilityState === "hidden") {
+      this.flow.setPaused(true);
+      this.syncPause();
+    }
   };
 
   private readonly handleShutdown = (): void => {
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibility);
+    if (import.meta.env.DEV && window.__NAA__) {
+      delete window.__NAA__.debugWarp;
+      delete window.__NAA__.debugState;
+      delete window.__NAA__.debugInput;
+    }
   };
 }

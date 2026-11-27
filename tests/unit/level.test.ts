@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import greybox from "../../content/levels/greybox-01.json";
-import { parseLevel } from "../../src/level/loader";
+import { SLICE_MANIFEST } from "../../content/levels/manifest";
+import { parseLevel, validateManifest } from "../../src/level/loader";
+import { loadSliceRoom, roomIds } from "../../src/level/rooms";
 
 describe("level schema and loader", () => {
   it("loads the greybox room at the 30x17 contract", () => {
@@ -106,5 +108,48 @@ describe("level schema and loader", () => {
     };
 
     expect(() => parseLevel(bad)).toThrow();
+  });
+});
+
+describe("slice manifest", () => {
+  it("declares the three-room slice in order", () => {
+    expect(SLICE_MANIFEST.map((room) => room.id)).toEqual([
+      "arrival-01-01",
+      "arrival-01-02",
+      "pool-01-02",
+    ]);
+    expect(SLICE_MANIFEST.every((room) => room.par > 0)).toBe(true);
+    expect(roomIds).toEqual(expect.arrayContaining(SLICE_MANIFEST.map((room) => room.id)));
+  });
+
+  it("loads each slice room by index", () => {
+    SLICE_MANIFEST.forEach((room, index) => {
+      const loaded = loadSliceRoom(index);
+      expect(loaded.data.id).toBe(room.id);
+      expect(loaded.data.title).toBe(room.title);
+      expect(loaded.data.par).toBe(room.par);
+    });
+  });
+
+  it("rejects unknown, duplicate, and non-positive manifest entries", () => {
+    const available = SLICE_MANIFEST.map((room) => room.id);
+
+    expect(() =>
+      validateManifest([{ id: "missing-room", title: "Missing", par: 10 }], available),
+    ).toThrow(/does not exist/i);
+
+    expect(() =>
+      validateManifest(
+        [
+          { id: "arrival-01-01", title: "First", par: 10 },
+          { id: "arrival-01-01", title: "Again", par: 10 },
+        ],
+        available,
+      ),
+    ).toThrow(/duplicated/i);
+
+    expect(() =>
+      validateManifest([{ id: "arrival-01-01", title: "First", par: 0 }], available),
+    ).toThrow(/positive/i);
   });
 });

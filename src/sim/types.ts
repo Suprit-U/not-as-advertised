@@ -1,3 +1,4 @@
+import type { FlowSnapshot } from "./flow";
 import type { TrapSnapshot } from "./trap";
 
 export type TileKind = "empty" | "solid" | "oneway" | "spike";
@@ -57,9 +58,13 @@ export interface WorldSnapshot {
   meterLocked: boolean;
   denied: boolean;
   traps: TrapSnapshot[];
+  completed: boolean;
+  lastDeathCause: string;
+  exit: Vec2;
 }
 
 export interface DebugState extends WorldSnapshot {
   ready: boolean;
   paused: boolean;
+  flow?: FlowSnapshot;
 }

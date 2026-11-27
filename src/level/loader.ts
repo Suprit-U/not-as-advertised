@@ -18,6 +18,29 @@ export interface LoadedLevel {
   brochureAllowed: boolean;
 }
 
+export interface ManifestRoom {
+  id: string;
+  title: string;
+  par: number;
+}
+
+export function validateManifest(manifest: readonly ManifestRoom[], availableIds: readonly string[]): void {
+  const available = new Set(availableIds);
+  const seen = new Set<string>();
+  for (const room of manifest) {
+    if (!room.id || seen.has(room.id)) {
+      throw new Error(`Manifest room id is missing or duplicated: ${room.id}`);
+    }
+    if (!available.has(room.id)) {
+      throw new Error(`Manifest room does not exist: ${room.id}`);
+    }
+    if (!(room.par > 0)) {
+      throw new Error(`Manifest room par must be positive: ${room.id}`);
+    }
+    seen.add(room.id);
+  }
+}
+
 function layerTiles(layer: LevelLayer): string[] {
   return Array.isArray(layer) ? layer : layer.tiles;
 }

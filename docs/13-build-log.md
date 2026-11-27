@@ -164,3 +164,60 @@
 - No menus, save, audio, touch, Tauri package, or final art yet. Gamepad mapping is untested on physical hardware; e2e is Chromium-only.
 
 **Next phase.** BUILD-4 / M4: first playable — menus, death card, complete/next flow, and the eight-room loop. Keep the BUILD-3 trap loop green. Do not start BUILD-4 in this increment.
+
+---
+
+## BUILD-4 — M4 First Playable Slice
+
+**Date:** 27 November 2026
+
+**Scope.** Add the first-playable loop: title, intro card, play, named death card, room-complete card, end-of-slice review, and pause overlay. Ship a three-room vertical slice in a fixed order, add the middle Poolside room, expose DEV-only debug helpers, and prove the whole loop in unit and browser tests.
+
+**Decisions.**
+
+- **Flow is simulation, not scene state.** `GameFlow` in `src/sim/flow.ts` owns `title`, `intro`, `playing`, `dead`, `complete`, and `review`, plus pause. The Phaser scene only renders and routes input, so transitions stay deterministic and unit-testable without Phaser.
+- **The room is the checkpoint.** Death does not consume a life. The death card names the cause, waits for the world's respawn window, then returns control. Only a completed room advances the slice.
+- **Grades are computed once per room.** `Verified Stay` means the room was cleared. `Clean Stay` adds zero deaths. `Perfect Stay` adds a finish under par, measured as `par * 60` ticks. Results are stored in order for the review card.
+- **The slice is explicit.** `content/levels/manifest.ts` fixes the order: Welcome Amenities, Poolside, Room with a View. `validateManifest` rejects unknown ids, duplicate ids, and non-positive par values at module load.
+- **Intro is short and skippable.** The intro card lasts 90 ticks (1.5 s) and Space or Jump skips it. The room title fades after 180 ticks; the controls prompt shows once for 240 ticks in the first room only.
+- **HUD is minimal.** During play the screen shows the three-star meter plus the transient room title and one-time prompt. Title, intro, death, complete, review, and pause replace the HUD with a card.
+- **Pause freezes everything.** `GameFlow.setPaused` is mirrored into `World.setPaused` and the fixed-step clock, so traps, the meter, and the flow timers stop. Blur and hidden-tab events force pause.
+- **Debug helpers are DEV-only.** `window.__NAA__` gains `debugWarp(x, y)`, `debugState()`, and `debugInput(action, down)` only under `import.meta.env.DEV`. Production builds keep the read-only `getState` used by tests. `debugInput` merges injected held state with keyboard and gamepad input while preserving edge presses.
+- **The Poolside room reuses the trap grammar.** Its real floor has a pit, the print layer has a photo bridge, and the Photo Floor trap removes the bridge on entry. The room is authored as data, not code.
+
+**Files added.**
+
+- `src/sim/flow.ts`.
+- `content/levels/arrival-01-02.json`, `content/levels/manifest.ts`.
+- `tests/unit/flow.test.ts`.
+
+**Files changed.**
+
+- `src/sim/world.ts`, `src/sim/types.ts`.
+- `src/level/loader.ts`, `src/level/rooms.ts`.
+- `src/app/debug.ts`, `src/app/bootstrap.ts`.
+- `src/phaser/input/ActionMap.ts`.
+- `src/phaser/scenes/GameScene.ts`, `src/phaser/scenes/UiScene.ts`.
+- `tests/unit/level.test.ts`, `tests/e2e/game.spec.ts`.
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean across sim, flow, level loader, Phaser shell, and tests. |
+| `npm test` | PASS | 9 files, 71 tests: flow 15, level 10, traps 12, world 8, player 6, collision 7, clock 5, brochure 5, meter 3. |
+| `npm run test:e2e` | PASS | 1 Playwright test, 3.7 s: title → intro → play → pause/resume → move → die → respawn → complete → Poolside → Room with a View → review. Run twice for stability. |
+| `npm run build` | PASS | 127 modules; JS 1,332.62 kB min / 357.10 kB gzip; CSS 0.21 kB; HTML 0.41 kB. Vite warns the chunk exceeds 500 kB minified. |
+
+**Failures and fixes.** The first browser run lost an immediate Space press sent right after the canvas click; the test now waits 300 ms after focusing the canvas. A later run showed the player at x≈114 instead of spawn after respawn: the test held a movement key while polling for death, so the key remained held through the respawn window. The test now warps the player into the pit with `debugWarp` for the death case, removing the held input and making respawn deterministic. The unit test initially read the private `grade` field; it now reads `flow.snapshot().grade`. No command failed in the final pass.
+
+**Known issues.**
+
+- Bundle is 357.10 kB gzip, inside the 450 kB initial budget but above Vite's warning threshold; the custom Phaser build remains deferred to M7.
+- The slice is three rooms, not the full eight-room MVP. Poolside and Room with a View are proven by the flow test, but only the slice order and completion are browser-tested end to end.
+- The review card is read-only. Save, settings, audio, touch, Tauri packaging, and final art are not implemented.
+- `debugWarp` moves the player without collision resolution; it is a test helper, not a gameplay teleport.
+- Gamepad mapping is still untested on physical hardware; e2e is Chromium-only.
+
+**Next phase.** BUILD-5 / M5: menus and slice polish — settings, input remapping, juice, and the remaining presentation pass. Do not start BUILD-5 in this increment.
