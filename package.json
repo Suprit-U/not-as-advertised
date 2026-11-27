@@ -1,0 +1,25 @@
+{
+  "name": "not-as-advertised",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Not As Advertised — BUILD-1 foundation and movement",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "phaser": "3.90.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "npm@11.19.1"
+}

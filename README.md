@@ -1,6 +1,6 @@
 # Level Devil Blueprint — *Not As Advertised*
 
-A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. The repository contains documents, not a game build.
+A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-1 adds the first playable foundation: an engine-agnostic simulation and a Phaser Canvas shell.
 
 ## The game
 
@@ -10,7 +10,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 ## Status
 
-**Design and planning complete. Zero game/source code written.** Six phases are finished: research, concept, systems roadmap, technical architecture, MVP scope, and the GDD plus production appendices.
+**BUILD-1 complete.** M0 Foundation and M1 Move & Die are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated greybox room, and the Phaser Canvas shell. The brochure, meter, and trap runtime are next (M2).
 
 ## Documents
 
@@ -28,6 +28,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | 10 | `docs/10-level-design-strategy.md` | 2,598 | Room grammar, lie budget, 90-room slate, authoring workflow. |
 | 11 | `docs/11-technical-challenges.md` | 2,400 | 18 technical failure modes with tests and fallbacks. |
 | 12 | `docs/12-final-recommendation.md` | 2,001 | Stack decision, scope, money, thresholds, IP, next actions. |
+| 13 | `docs/13-build-log.md` | 516 | BUILD-1 command log, decisions, known issues, and next phase. |
 
 ## Key decisions
 
@@ -48,11 +49,17 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 | Path | Contents |
 |---|---|
-| `docs/` | The twelve phase documents above. |
+| `docs/` | The phase documents plus the build log. |
+| `src/sim/` | Engine-agnostic simulation: clock, collision, player, world, constants, types. |
+| `src/level/` | Zod level schema and JSON loader. |
+| `src/phaser/` | Phaser scenes and the six-action input map. |
+| `content/levels/` | Data-authored rooms; BUILD-1 has `greybox-01.json`. |
+| `tests/unit/` | Vitest simulation and schema tests. |
+| `tests/e2e/` | Playwright browser test. |
 | `research/` | Source notes, URLs, and the Phase 2 name check. |
 | `design/` | Empty; future working notes after the GDD. |
 | `tech/` | Empty; future implementation notes. |
 
 ## Next action
 
-Build the three-room vertical slice — **Welcome Amenities**, **Poolside**, **Infinity Pool** — with the brochure, meter, two traps, death, and instant retry. Put five strangers in front of it before authoring room four. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
+BUILD-2 / M2: add the brochure state machine, print layer, three-star meter, and the first two-layer room. Keep the BUILD-1 loop green while doing it. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
