@@ -9,6 +9,7 @@ import { Brochure } from "./brochure";
 import { overlaps, tileAt } from "./collision";
 import { Meter } from "./meter";
 import { createPlayer, resetPlayer, stepPlayer } from "./player";
+import { TrapRuntime, type TrapDefinition, type TrapEntity } from "./trap";
 import type {
   Layer,
   LevelGeometry,
@@ -25,6 +26,8 @@ export interface WorldInit {
   spawn: Vec2;
   exit: Vec2;
   brochureAllowed?: boolean;
+  traps?: TrapDefinition[];
+  entities?: TrapEntity[];
 }
 
 /**
@@ -39,13 +42,15 @@ export class World {
   readonly player: PlayerState;
   readonly brochure = new Brochure();
   readonly meter = new Meter();
-  readonly brochureAllowed: boolean;
+  readonly traps: TrapRuntime;
 
+  brochureAllowed: boolean;
   tick = 0;
   deaths = 0;
   lifeState: LifeState = "alive";
   paused = false;
 
+  private readonly initialBrochureAllowed: boolean;
   private deathTick = 0;
 
   constructor(init: WorldInit) {
@@ -54,7 +59,9 @@ export class World {
     this.spawn = { ...init.spawn };
     this.exit = { ...init.exit };
     this.brochureAllowed = init.brochureAllowed ?? true;
+    this.initialBrochureAllowed = this.brochureAllowed;
     this.player = createPlayer(this.spawn);
+    this.traps = new TrapRuntime(init.traps ?? [], init.entities ?? []);
   }
 
   get geometry(): LevelGeometry {
@@ -89,11 +96,8 @@ export class World {
     }
 
     if (input.brochurePressed && !this.meter.locked) {
-      if (!this.brochureAllowed) {
-        this.brochure.toggle(false);
-      } else if (this.canSwapTo(this.targetLayer())) {
-        this.brochure.toggle(true);
-      }
+      const allowed = this.brochureAllowed && this.canSwapTo(this.targetLayer());
+      this.brochure.toggle(allowed);
     }
 
     this.brochure.step();
@@ -102,8 +106,18 @@ export class World {
       this.brochure.forceLower();
     }
 
-    stepPlayer(this.player, this.geometry, input);
-    this.checkHazards();
+    stepPlayer(this.player, this.geometry, input, this.traps.getSolids(this.brochure.layer));
+
+    this.traps.step({
+      player: this.player,
+      layer: this.brochure.layer,
+      meterEmpty: this.meter.empty,
+      onBrochureToggle: (active) => {
+        this.brochureAllowed = active;
+      },
+    });
+
+    this.checkHazards(this.traps.getHazards(this.brochure.layer));
   }
 
   restart(): void {
@@ -112,6 +126,8 @@ export class World {
     this.deathTick = 0;
     this.brochure.reset();
     this.meter.reset();
+    this.traps.reset();
+    this.brochureAllowed = this.initialBrochureAllowed;
   }
 
   private targetLayer(): Layer {
@@ -162,6 +178,8 @@ export class World {
     this.player.grounded = false;
     this.brochure.reset();
     this.meter.reset();
+    this.traps.reset();
+    this.brochureAllowed = this.initialBrochureAllowed;
   }
 
   private updateDeath(): void {
@@ -177,7 +195,7 @@ export class World {
     }
   }
 
-  private checkHazards(): void {
+  private checkHazards(extraHazards: Array<{ x: number; y: number; w: number; h: number }>): void {
     const tile = this.geometry.tileSize;
     const minTx = Math.floor(this.player.x / tile);
     const maxTx = Math.floor((this.player.x + PLAYER_WIDTH - 0.001) / tile);
@@ -205,6 +223,24 @@ export class World {
       }
     }
 
+    for (const hazard of extraHazards) {
+      if (
+        overlaps(
+          this.player.x,
+          this.player.y,
+          PLAYER_WIDTH,
+          PLAYER_HEIGHT,
+          hazard.x,
+          hazard.y,
+          hazard.w,
+          hazard.h,
+        )
+      ) {
+        this.kill();
+        return;
+      }
+    }
+
     if (this.player.y > this.geometry.height + 32) {
       this.kill();
     }
@@ -224,6 +260,7 @@ export class World {
       meter: this.meter.value,
       meterLocked: this.meter.locked,
       denied: this.brochure.denied,
+      traps: this.traps.snapshots(),
     };
   }
 }

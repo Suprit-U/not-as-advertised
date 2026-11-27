@@ -1,4 +1,5 @@
 import { GRID_HEIGHT, GRID_WIDTH, PLAYER_HEIGHT, ROOM_HEIGHT, ROOM_WIDTH, TILE_SIZE } from "../sim/constants";
+import type { TrapAction, TrapDefinition, TrapEntity } from "../sim/trap";
 import type { Layer, LevelGeometry, TileKind, Vec2 } from "../sim/types";
 import { levelSchema, type LevelData, type LevelEntity, type LevelLayer } from "./schema";
 
@@ -12,6 +13,8 @@ export interface LoadedLevel {
     real: LevelEntity[];
     print: LevelEntity[];
   };
+  entities: TrapEntity[];
+  traps: TrapDefinition[];
   brochureAllowed: boolean;
 }
 
@@ -51,6 +54,66 @@ function geometryFrom(rows: string[], layer: Layer): LevelGeometry {
     tileSize: TILE_SIZE,
     tiles: parseRows(rows, layer),
   };
+}
+
+function normalizeEntity(entity: LevelEntity): TrapEntity {
+  const solid = entity.type === "platform" || entity.type === "mover";
+  return {
+    id: entity.id,
+    type: entity.type,
+    x: entity.x * TILE_SIZE,
+    y: entity.y * TILE_SIZE,
+    w: entity.w * TILE_SIZE,
+    h: entity.h * TILE_SIZE,
+    layer: entity.layer,
+    active: entity.active,
+    solid,
+    hazard: entity.type === "hazard",
+  };
+}
+
+function walkActions(actions: TrapAction[], visit: (action: TrapAction) => void): void {
+  for (const action of actions) {
+    visit(action);
+    if (action.type === "sequence") {
+      walkActions(action.steps, visit);
+    } else if (action.type === "condition") {
+      walkActions(action.then, visit);
+      if (action.else) walkActions(action.else, visit);
+    }
+  }
+}
+
+function validateTrap(
+  trap: TrapDefinition,
+  entityById: Map<string, TrapEntity>,
+): void {
+  walkActions(trap.primitives, (action) => {
+    if (action.type === "trigger") {
+      const [x, y, w, h] = action.shape;
+      if (x + w > GRID_WIDTH || y + h > GRID_HEIGHT) {
+        throw new Error(`Trap ${trap.id} trigger is outside the room.`);
+      }
+      if (action.layer && trap.layer !== "both" && action.layer !== "both" && action.layer !== trap.layer) {
+        throw new Error(`Trap ${trap.id} trigger layer does not match its binding.`);
+      }
+    }
+
+    if (action.type === "spawner" && action.layer && trap.layer !== "both" && action.layer !== "both" && action.layer !== trap.layer) {
+      throw new Error(`Trap ${trap.id} spawner layer does not match its binding.`);
+    }
+
+    if (action.type !== "mover" && action.type !== "toggle") return;
+    if (action.target === "brochure") return;
+
+    const target = entityById.get(action.target);
+    if (!target) {
+      throw new Error(`Trap ${trap.id} targets missing entity ${action.target}.`);
+    }
+    if (trap.layer !== "both" && target.layer !== "both" && target.layer !== trap.layer) {
+      throw new Error(`Trap ${trap.id} cannot target ${action.target} on the missing layer.`);
+    }
+  });
 }
 
 export function parseLevel(raw: unknown): LoadedLevel {
@@ -105,6 +168,25 @@ export function parseLevel(raw: unknown): LoadedLevel {
     y: exitEntity.y * TILE_SIZE,
   };
 
+  const allEntities = [...data.entities, ...realEntities, ...printEntities];
+  const entityById = new Map<string, TrapEntity>();
+  for (const entity of allEntities) {
+    if (entityById.has(entity.id)) {
+      throw new Error(`Duplicate entity id ${entity.id}.`);
+    }
+    entityById.set(entity.id, normalizeEntity(entity));
+  }
+
+  const trapIds = new Set<string>();
+  const traps: TrapDefinition[] = data.traps;
+  for (const trap of traps) {
+    if (trapIds.has(trap.id)) {
+      throw new Error(`Duplicate trap id ${trap.id}.`);
+    }
+    trapIds.add(trap.id);
+    validateTrap(trap, entityById);
+  }
+
   return {
     data,
     geometry: geometryFrom(realRows, "real"),
@@ -115,6 +197,8 @@ export function parseLevel(raw: unknown): LoadedLevel {
       real: realEntities,
       print: printEntities,
     },
+    entities: [...entityById.values()],
+    traps,
     brochureAllowed: data.meta.brochureAllowed,
   };
 }

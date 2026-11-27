@@ -108,3 +108,59 @@
 - `denied` latches until room reset, which is intended for Unphotographed but has no dedicated visual yet.
 
 **Next phase.** BUILD-3 / M3: trap runtime primitives, the first two authored traps, and the level manifest. Keep the BUILD-2 loop green. Do not start BUILD-3 in this increment.
+
+---
+
+## BUILD-3 — M3 Trap Runtime and Data Traps
+
+**Date:** 27 November 2026
+
+**Scope.** Add a deterministic, data-driven trap runtime with eight composable primitives; validate traps in the level schema and loader; implement six MVP family recipes; integrate trap solids, hazards, resets, and brochure denial into the world; author the first two trap rooms; and prove activation and reset in unit and browser tests.
+
+**Decisions.**
+
+- **Traps are data, not per-level code.** A trap is `{ id, family, layer, primitives }`. The runtime walks the primitive list in order. Families are recipes over the same primitives, so adding a room is a JSON change.
+- **Eight primitives.** Trigger, timer, mover, spawner, toggle, sequence, condition, and reset. The runtime also supports wait steps inside sequences. Target `brochure` is a special handle for Unphotographed denial.
+- **Trigger index starts at zero.** The first implementation skipped a leading trigger by starting non-triggered traps at primitive index 1. Starting every trap at index 0 fixed enter/exit activation without changing recipes.
+- **Dynamic solids live beside tiles.** `collision.ts` accepts `SolidRect[]`; `player.ts` passes them through. Mover carry is applied by the runtime only when the player is grounded on the moving target, so ordinary platforms still behave like tiles.
+- **World order is explicit.** Brochure and meter, then player movement against current trap solids, then trap step, then hazard/death. This lets a trap activate on contact and kill on the same tick without a one-frame lag.
+- **Death resets the trap snapshot.** `World.kill()` and `restart()` reset brochure, meter, traps, and the room's initial `brochureAllowed`. No trap state survives respawn; the room is the checkpoint.
+- **Layer compatibility is validated.** A print trap cannot target a real-only entity, a real trap cannot target a print-only entity, print tiles and entities cannot contain hazards, and a print-only exit is rejected.
+- **Rooms are selected by manifest.** `src/level/rooms.ts` imports the three rooms and `loadRoom(id)` falls back to greybox. `GameScene` reads `?level=` so the same build can exercise any room.
+- **Trap state is observable.** `World.snapshot()` includes `traps: [{ id, triggered, done }]`; Playwright uses it instead of pixel inspection.
+
+**Files added.**
+
+- `src/sim/trap.ts`, `src/sim/traps/families.ts`, `src/sim/traps/recipes.ts`.
+- `src/level/rooms.ts`.
+- `content/levels/arrival-01-01.json`, `content/levels/pool-01-02.json`.
+- `tests/unit/traps.test.ts`.
+
+**Files changed.**
+
+- `src/level/schema.ts`, `src/level/loader.ts`.
+- `src/sim/collision.ts`, `src/sim/player.ts`, `src/sim/world.ts`, `src/sim/types.ts`.
+- `src/app/bootstrap.ts`.
+- `src/phaser/scenes/GameScene.ts`.
+- `tests/e2e/game.spec.ts`.
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean across sim, schema, loader, Phaser shell, and tests. |
+| `npm test` | PASS | 8 files, 53 tests: traps 12, level 7, world 8, player 6, collision 7, clock 5, brochure 5, meter 3. |
+| `npm run test:e2e` | PASS | 2 Playwright tests, 9.0 s: greybox movement/brochure/spike loop; arrival Photo Floor activation, fall death, respawn, and trap reset. |
+| `npm run build` | PASS | 124 modules; JS 1,322.04 kB min / 354.77 kB gzip; CSS 0.21 kB; HTML 0.41 kB. Vite warns the chunk exceeds 500 kB minified. |
+
+**Failures and fixes.** The first `npm test` run had two failures in the new trap tests because a leading trigger was skipped; `createStates` now starts at primitive index 0. The world also reset `brochureAllowed` to its initial value on respawn so an Unphotographed denial cannot leak across attempts. After those fixes, all four commands passed on the final run.
+
+**Known issues.**
+
+- Bundle is 354.77 kB gzip, inside the 450 kB initial budget but above Vite's warning threshold; custom Phaser build remains deferred to M7.
+- Three rooms exist: greybox, Welcome Amenities, and Room with a View. The pool room is loaded by the manifest but not exercised by e2e yet.
+- Trap runtime is MVP-complete for the six recipes but not general: `once: false` does not re-arm, nested mover/spawner/sequence actions are skipped, and condition branches only execute toggle/reset actions.
+- No menus, save, audio, touch, Tauri package, or final art yet. Gamepad mapping is untested on physical hardware; e2e is Chromium-only.
+
+**Next phase.** BUILD-4 / M4: first playable — menus, death card, complete/next flow, and the eight-room loop. Keep the BUILD-3 trap loop green. Do not start BUILD-4 in this increment.

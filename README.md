@@ -1,6 +1,6 @@
 # Level Devil Blueprint — *Not As Advertised*
 
-A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-2 adds a playable two-layer foundation: an engine-agnostic simulation and a Phaser Canvas shell.
+A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-3 adds a playable two-layer foundation, a data-driven trap runtime, and the first three rooms.
 
 ## The game
 
@@ -10,7 +10,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 ## Status
 
-**BUILD-2 complete.** M0 Foundation, M1 Move & Die, and M2 Brochure/Layers/Meter are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room, the four-state brochure, the three-star meter, print-palette rendering, and the Phaser Canvas shell. The trap runtime is next (M3).
+**BUILD-3 complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, and M3 Trap Runtime are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with eight primitives, six family recipes, three JSON rooms, print-palette rendering, and the Phaser Canvas shell. The first-playable menu loop is next (M4).
 
 ## Documents
 
@@ -28,7 +28,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | 10 | `docs/10-level-design-strategy.md` | 2,598 | Room grammar, lie budget, 90-room slate, authoring workflow. |
 | 11 | `docs/11-technical-challenges.md` | 2,400 | 18 technical failure modes with tests and fallbacks. |
 | 12 | `docs/12-final-recommendation.md` | 2,001 | Stack decision, scope, money, thresholds, IP, next actions. |
-| 13 | `docs/13-build-log.md` | 1,211 | BUILD-1/2 command log, decisions, known issues, and next phase. |
+| 13 | `docs/13-build-log.md` | 1,899 | BUILD-1/2/3 command log, decisions, known issues, and next phase. |
 
 ## Key decisions
 
@@ -50,16 +50,16 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | Path | Contents |
 |---|---|
 | `docs/` | The phase documents plus the build log. |
-| `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, constants, types. |
-| `src/level/` | Zod level schema and JSON loader with real/print layers. |
+| `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, deterministic trap runtime, constants, types. |
+| `src/level/` | Zod level schema, JSON loader with real/print layers, and the three-room manifest. |
 | `src/phaser/` | Phaser scenes and the six-action input map. |
-| `content/levels/` | Data-authored rooms; BUILD-2 has the two-layer `greybox-01.json`. |
-| `tests/unit/` | Vitest simulation and schema tests. |
-| `tests/e2e/` | Playwright browser test. |
+| `content/levels/` | Data-authored rooms: `greybox-01`, `arrival-01-01`, and `pool-01-02`. |
+| `tests/unit/` | Vitest simulation and schema tests (8 files, 53 tests). |
+| `tests/e2e/` | Playwright browser tests (2 tests). |
 | `research/` | Source notes, URLs, and the Phase 2 name check. |
 | `design/` | Empty; future working notes after the GDD. |
 | `tech/` | Empty; future implementation notes. |
 
 ## Next action
 
-BUILD-3 / M3: add the trap runtime primitives, the first two authored traps, and the level manifest. Keep the BUILD-2 loop green while doing it. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
+BUILD-4 / M4: first playable. Add the title, pause, settings, death card, complete/next flow, and the eight-room loop while keeping the BUILD-3 simulation and trap loop green. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.

@@ -13,7 +13,7 @@ import {
   STEP_SECONDS,
   TERMINAL_VELOCITY,
 } from "./constants";
-import { moveX, moveY, type CollisionBody } from "./collision";
+import { moveX, moveY, type CollisionBody, type SolidRect } from "./collision";
 import type { LevelGeometry, PlayerState, TickInput, Vec2 } from "./types";
 
 export function createPlayer(spawn: Vec2): PlayerState {
@@ -55,6 +55,7 @@ export function stepPlayer(
   player: PlayerState,
   geometry: LevelGeometry,
   input: TickInput,
+  solids: SolidRect[] = [],
 ): void {
   const wasGrounded = player.grounded;
   let jumpedThisTick = false;
@@ -119,8 +120,8 @@ export function stepPlayer(
     grounded: player.grounded,
   };
 
-  moveX(geometry, body, player.vx * STEP_SECONDS);
-  moveY(geometry, body, player.vy * STEP_SECONDS);
+  moveX(geometry, body, player.vx * STEP_SECONDS, solids);
+  moveY(geometry, body, player.vy * STEP_SECONDS, solids);
 
   player.x = body.x;
   player.y = body.y;

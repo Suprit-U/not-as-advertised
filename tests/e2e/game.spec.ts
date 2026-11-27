@@ -13,6 +13,7 @@ interface State {
   meter: number;
   meterLocked: boolean;
   denied: boolean;
+  traps: Array<{ id: string; triggered: boolean; done: boolean }>;
 }
 
 async function state(page: import("@playwright/test").Page): Promise<State> {
@@ -93,5 +94,55 @@ test("boots, moves, jumps, toggles the brochure, crosses a print bridge, dies, a
   expect(respawned.player.y).toBe(respawned.spawn.y);
   expect(respawned.meter).toBe(3);
   expect(respawned.layer).toBe("real");
+  expect(errors).toEqual([]);
+});
+
+test("loads a trap room, triggers the photo floor, and resets it on death", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/?level=arrival-01-01");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect
+    .poll(async () => (await state(page)).ready, { timeout: 10_000 })
+    .toBe(true);
+
+  await page.locator("canvas").click({ position: { x: 20, y: 20 } });
+  const start = await state(page);
+  expect(start.traps.map((trap) => trap.id)).toEqual(["photo-floor"]);
+  expect(start.traps[0]?.triggered).toBe(false);
+
+  await page.keyboard.press("KeyX");
+  await expect
+    .poll(async () => (await state(page)).layer, { timeout: 2_000 })
+    .toBe("print");
+
+  await page.keyboard.down("KeyD");
+  await expect
+    .poll(async () => (await state(page)).player.x, { timeout: 4_000 })
+    .toBeGreaterThan(128);
+  await page.keyboard.up("KeyD");
+
+  await expect
+    .poll(async () => (await state(page)).traps[0]?.triggered, { timeout: 2_000 })
+    .toBe(true);
+
+  await expect
+    .poll(async () => (await state(page)).deaths, { timeout: 4_000 })
+    .toBeGreaterThan(0);
+
+  await expect
+    .poll(async () => (await state(page)).controlEnabled, { timeout: 3_000 })
+    .toBe(true);
+
+  const respawned = await state(page);
+  expect(respawned.player.x).toBe(respawned.spawn.x);
+  expect(respawned.player.y).toBe(respawned.spawn.y);
+  expect(respawned.layer).toBe("real");
+  expect(respawned.meter).toBe(3);
+  expect(respawned.traps[0]?.triggered).toBe(false);
   expect(errors).toEqual([]);
 });

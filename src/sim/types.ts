@@ -1,3 +1,5 @@
+import type { TrapSnapshot } from "./trap";
+
 export type TileKind = "empty" | "solid" | "oneway" | "spike";
 
 export type Layer = "real" | "print";
@@ -54,6 +56,7 @@ export interface WorldSnapshot {
   meter: number;
   meterLocked: boolean;
   denied: boolean;
+  traps: TrapSnapshot[];
 }
 
 export interface DebugState extends WorldSnapshot {

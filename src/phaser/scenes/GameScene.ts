@@ -1,9 +1,8 @@
 import Phaser from "phaser";
-import greyboxLevel from "../../../content/levels/greybox-01.json";
 import { publishDebugState } from "../../app/debug";
+import { loadRoom } from "../../level/rooms";
 import { FixedStepClock } from "../../sim/clock";
 import { COLORS, METER_MAX, PLAYER_HEIGHT, PLAYER_WIDTH, ROOM_HEIGHT, ROOM_WIDTH, TILE_SIZE } from "../../sim/constants";
-import { parseLevel } from "../../level/loader";
 import { World } from "../../sim/world";
 import type { DebugState } from "../../sim/types";
 import { ActionMap } from "../input/ActionMap";
@@ -20,7 +19,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.world = new World(parseLevel(greyboxLevel));
+    const requested = new URLSearchParams(window.location.search).get("level") ?? "greybox-01";
+    this.world = new World(loadRoom(requested));
     this.actionMap = new ActionMap(this);
     this.graphics = this.add.graphics();
     this.cameras.main.setBackgroundColor("#101820");
@@ -117,6 +117,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
+    this.drawTrapEntities(graphics);
     this.drawExit(graphics);
     this.drawPlayer(graphics);
 
@@ -165,6 +166,45 @@ export class GameScene extends Phaser.Scene {
     }
     graphics.fillStyle(color, alpha);
     graphics.fillPoints(points, true);
+  }
+
+  private drawTrapEntities(graphics: Phaser.GameObjects.Graphics): void {
+    const print = this.world.brochure.layer === "print";
+    for (const entity of this.world.traps.getRenderables(this.world.brochure.layer)) {
+      if (entity.type === "spawn" || entity.type === "exit") continue;
+      const x = entity.x;
+      const y = entity.y;
+      const w = entity.w;
+      const h = entity.h;
+
+      if (entity.hazard) {
+        graphics.fillStyle(COLORS.hazard, 0.9);
+        graphics.fillRect(x, y, w, h);
+        graphics.fillStyle(COLORS.paper, 0.8);
+        for (let spike = 0; spike < Math.floor(w / 8); spike += 1) {
+          graphics.fillTriangle(
+            x + spike * 8,
+            y + h,
+            x + spike * 8 + 4,
+            y + 3,
+            x + spike * 8 + 8,
+            y + h,
+          );
+        }
+      } else if (entity.type === "decor") {
+        graphics.fillStyle(COLORS.sun, entity.id.includes("service") ? 1 : 0.85);
+        graphics.fillRect(x, y, w, h);
+        graphics.fillStyle(COLORS.ink, 1);
+        graphics.fillRect(x + 3, y + 5, Math.max(2, w - 6), Math.max(2, h - 8));
+      } else {
+        graphics.fillStyle(print ? COLORS.sky : COLORS.reality, 1);
+        graphics.fillRect(x, y, w, h);
+        graphics.fillStyle(print ? COLORS.paper : 0x6e7d85, print ? 0.85 : 0.45);
+        graphics.fillRect(x, y, w, 2);
+        graphics.lineStyle(1, COLORS.shadow, 0.55);
+        graphics.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      }
+    }
   }
 
   private drawExit(graphics: Phaser.GameObjects.Graphics): void {

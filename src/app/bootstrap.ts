@@ -41,6 +41,7 @@ const emptyState: DebugState = {
   meter: 3,
   meterLocked: false,
   denied: false,
+  traps: [],
 };
 
 export function bootstrap(): void {

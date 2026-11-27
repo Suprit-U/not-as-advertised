@@ -15,6 +15,13 @@ export interface CollisionBody {
   grounded: boolean;
 }
 
+export interface SolidRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export function tileAt(
   geometry: LevelGeometry,
   tx: number,
@@ -45,6 +52,7 @@ function overlapsSolid(
   y: number,
   w: number,
   h: number,
+  solids: SolidRect[] = [],
 ): boolean {
   const tile = geometry.tileSize;
   const minTx = Math.floor(x / tile);
@@ -60,6 +68,12 @@ function overlapsSolid(
       }
     }
   }
+
+  for (const solid of solids) {
+    if (overlaps(x, y, w, h, solid.x, solid.y, solid.w, solid.h)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -70,6 +84,7 @@ export function moveX(
   geometry: LevelGeometry,
   body: CollisionBody,
   dx: number,
+  solids: SolidRect[] = [],
 ): boolean {
   if (dx === 0) return false;
 
@@ -100,6 +115,20 @@ export function moveX(
     }
   }
 
+  for (let pass = 0; pass < 4; pass += 1) {
+    let resolved = false;
+    for (const solid of solids) {
+      if (!overlaps(body.x, body.y, body.w, body.h, solid.x, solid.y, solid.w, solid.h)) {
+        continue;
+      }
+      body.x = dx > 0 ? solid.x - body.w : solid.x + solid.w;
+      body.vx = 0;
+      hit = true;
+      resolved = true;
+    }
+    if (!resolved) break;
+  }
+
   body.x = Math.max(0, Math.min(body.x, geometry.width - body.w));
   return hit;
 }
@@ -112,6 +141,7 @@ export function moveY(
   geometry: LevelGeometry,
   body: CollisionBody,
   dy: number,
+  solids: SolidRect[] = [],
 ): boolean {
   const tile = geometry.tileSize;
   const steps = Math.max(1, Math.ceil(Math.abs(dy) / MAX_FALL_STEP));
@@ -146,6 +176,17 @@ export function moveY(
           break outer;
         }
       }
+
+      for (const solid of solids) {
+        if (!overlaps(body.x, body.y, body.w, body.h, solid.x, solid.y, solid.w, solid.h)) {
+          continue;
+        }
+        if (previousBottom > solid.y + 0.01) continue;
+        body.y = solid.y - body.h;
+        body.vy = 0;
+        grounded = true;
+        break outer;
+      }
     } else if (stepDy < 0) {
       for (let ty = maxTy; ty >= minTy; ty -= 1) {
         for (let tx = minTx; tx <= maxTx; tx += 1) {
@@ -154,7 +195,7 @@ export function moveY(
             continue;
           }
 
-          if (tryCornerCorrection(geometry, body)) {
+          if (tryCornerCorrection(geometry, body, solids)) {
             break;
           }
 
@@ -163,6 +204,19 @@ export function moveY(
           hitCeiling = true;
           break outer;
         }
+      }
+
+      for (const solid of solids) {
+        if (!overlaps(body.x, body.y, body.w, body.h, solid.x, solid.y, solid.w, solid.h)) {
+          continue;
+        }
+        if (tryCornerCorrection(geometry, body, solids)) {
+          break;
+        }
+        body.y = solid.y + solid.h;
+        body.vy = 0;
+        hitCeiling = true;
+        break outer;
       }
     }
   }
@@ -174,12 +228,13 @@ export function moveY(
 function tryCornerCorrection(
   geometry: LevelGeometry,
   body: CollisionBody,
+  solids: SolidRect[] = [],
 ): boolean {
   for (let distance = 1; distance <= CORNER_CORRECTION; distance += 1) {
     for (const direction of [-1, 1] as const) {
       const x = body.x + direction * distance;
       if (x < 0 || x + body.w > geometry.width) continue;
-      if (!overlapsSolid(geometry, x, body.y, body.w, body.h)) {
+      if (!overlapsSolid(geometry, x, body.y, body.w, body.h, solids)) {
         body.x = x;
         return true;
       }
