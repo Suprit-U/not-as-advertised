@@ -3,6 +3,8 @@ import { audio } from "../audio/AudioEngine";
 import { ROOM_HEIGHT, ROOM_WIDTH } from "../sim/constants";
 import type { DebugState } from "../sim/types";
 import { createGameConfig } from "../phaser/game";
+import { mountFpsOverlay } from "./debug";
+import { createTouchControls } from "./touch";
 
 function fitCanvas(game: Phaser.Game): void {
   const canvas = game.canvas;
@@ -55,6 +57,16 @@ export function bootstrap(): void {
   // first-input unlock listeners before the first frame, so no scene has to
   // guess whether the browser has allowed playback yet.
   const game = new Phaser.Game(createGameConfig(audio));
+  const destroyTouch = createTouchControls();
+  const destroyFps = mountFpsOverlay(game);
+  window.addEventListener(
+    "pagehide",
+    () => {
+      destroyTouch();
+      destroyFps();
+    },
+    { once: true },
+  );
 
   const fit = (): void => fitCanvas(game);
   window.addEventListener("resize", fit);

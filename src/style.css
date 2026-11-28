@@ -19,3 +19,79 @@ body {
   display: block;
   image-rendering: pixelated;
 }
+
+.touch-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.touch-controls.is-touch {
+  display: block;
+}
+
+.touch-group {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+
+.touch-group--left {
+  left: max(12px, env(safe-area-inset-left));
+}
+
+.touch-group--right {
+  right: max(12px, env(safe-area-inset-right));
+}
+
+.touch-btn {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(244, 235, 221, 0.55);
+  border-radius: 10px;
+  background: rgba(16, 24, 32, 0.55);
+  color: #f4ebdd;
+  font: 700 8px/1 monospace;
+  letter-spacing: 0.04em;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-btn:active {
+  background: rgba(244, 235, 221, 0.25);
+}
+
+.touch-btn--jump {
+  border-color: rgba(242, 193, 78, 0.8);
+}
+
+.touch-btn--brochure {
+  font-size: 7px;
+}
+
+/* Visibility is gated by the JS touch-primary check; non-touch never mounts it. */
+
+.naa-fps {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(16, 24, 32, 0.6);
+  color: #f4ebdd;
+  font: 700 10px/1.4 monospace;
+  pointer-events: none;
+  user-select: none;
+}
+

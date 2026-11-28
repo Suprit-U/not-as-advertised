@@ -17,6 +17,7 @@ import { GameFlow } from "../../sim/flow";
 import { loadSettings, saveSettings } from "../../sim/settings";
 import { World } from "../../sim/world";
 import type { DebugState, TickInput } from "../../sim/types";
+import { TOUCH_EVENT, type TouchDetail } from "../../app/touch";
 import { ActionMap } from "../input/ActionMap";
 import { paletteFor, type Palette } from "../render/palette";
 import { Vfx } from "../vfx";
@@ -50,6 +51,7 @@ export class GameScene extends Phaser.Scene {
     this.lastFlowState = this.flow.state;
     this.loadWorld();
     this.actionMap = new ActionMap(this);
+    window.addEventListener(TOUCH_EVENT, this.handleTouch);
     this.graphics = this.add.graphics();
     this.cameras.main.setBackgroundColor("#101820");
 
@@ -456,6 +458,13 @@ export class GameScene extends Phaser.Scene {
     graphics.fillRect(x + 7, y + 6, 2, 1);
   }
 
+  private readonly handleTouch = (event: Event): void => {
+    const detail = (event as CustomEvent<TouchDetail>).detail;
+    if (!detail) return;
+    this.actionMap.setVirtual(detail.action, detail.down);
+    if (detail.down) this.audio.unlock();
+  };
+
   private readonly handleMenuActivate = (index: number, delta = 1): void => {
     this.audio.unlock();
     this.flow.activateMenuIndex(index, delta);
@@ -483,6 +492,7 @@ export class GameScene extends Phaser.Scene {
   private readonly handleShutdown = (): void => {
     this.audio.stopBed();
     this.audio.dispose();
+    window.removeEventListener(TOUCH_EVENT, this.handleTouch);
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibility);
     this.events.off("menu-activate", this.handleMenuActivate);

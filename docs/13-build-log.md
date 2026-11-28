@@ -422,3 +422,53 @@
 **Known limits.** Settings still persist separately under `naa.settings.v1`; the save only stores `settingsRevision`. The save has no migration from the earlier draft shape. Touch controls, physical gamepad QA, Tauri packaging, performance tuning, and final art remain BUILD-7B. E2E is Chromium-only and uses the DEV warp helper.
 
 **Next phase.** BUILD-7B / M7 touch + Tauri + performance.
+
+---
+
+## BUILD-7B — Touch, Tauri 2, and Performance
+
+**Date:** 28 November 2026
+
+**Scope.** Finish M7: verify the uncommitted touch overlay, add the Tauri 2 desktop scaffold, split the vendor bundle, add a DEV-only FPS readout, and prove the full command suite green.
+
+**Touch controls.** The working-tree touch slice mounts a DOM pad only on touch-primary devices (`pointer: coarse` or `maxTouchPoints > 0`). LEFT, RIGHT, JUMP, BROCHURE, and PAUSE dispatch `naa:touch`; `GameScene` feeds them through `ActionMap.setVirtual`, the same held/edge path as keyboard and gamepad. Buttons are 56 px with a 44 px minimum and sit in translucent bottom corners. The overlay root is inert outside its buttons, so menus keep their pointer targets.
+
+**Tauri 2 scaffold.** Added `src-tauri/tauri.conf.json` (identifier `com.naa.game`, title *Not As Advertised*, 960×540 default window, 480×270 minimum, `frontendDist: ../dist`, `beforeDevCommand: npm run dev`, `beforeBuildCommand: npm run build`), `src-tauri/Cargo.toml` (Tauri 2 + `serde_json`), `src-tauri/build.rs`, `src-tauri/src/main.rs` (`tauri::Builder::default().run(tauri::generate_context!())`), and `src-tauri/capabilities/default.json` (`core:default`). `package.json` now exposes `tauri:dev` and `tauri:build`.
+
+**Performance.** `vite.config.ts` now emits `phaser` and `zod` vendor chunks via `manualChunks`. The Phaser chunk is intentionally ~1.2 MB minified, so `chunkSizeWarningLimit` is raised to 1300 kB; first-party app code stays in an 84 kB chunk. `src/app/debug.ts` adds `mountFpsOverlay`, which reads `game.loop.actualFps` on `postrender` and only mounts under `import.meta.env.DEV`. Canvas fitting still uses integer scaling at 480×270.
+
+**Files added.**
+
+- `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/build.rs`.
+- `src-tauri/src/main.rs`, `src-tauri/capabilities/default.json`.
+- `tests/e2e/touch.spec.ts`.
+- `src/app/touch.ts` (carried from the uncommitted slice).
+
+**Files changed.**
+
+- `src/app/bootstrap.ts`, `src/app/debug.ts`, `src/style.css`.
+- `src/phaser/input/ActionMap.ts`, `src/phaser/scenes/GameScene.ts`.
+- `vite.config.ts`, `package.json`.
+- `README.md`, `docs/project-state.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean after the debug overlay and touch typings. |
+| `npm test` | PASS | 13 files, 113 tests. |
+| `npm run test:e2e` | PASS | 5 Playwright tests, 19.6 s. New touch test uses `hasTouch: true`, `isMobile: true`, viewport 390×844, checks the canvas and LEFT/RIGHT/JUMP/BROCHURE buttons, then holds RIGHT via CDP touch and asserts `__NAA__.getState().player.x` increases. |
+| `npm run build` | PASS | 140 modules. `index` 84.25 kB / 22.39 kB gzip, `zod` 95.69 / 26.93, `phaser` 1,194.29 / 318.37, runtime 0.59 / 0.35, CSS 1.22 / 0.55, HTML 0.65 / 0.35. Total ≈ 1,376.69 kB min / 368.94 kB gzip. No >500 kB warning. |
+| `cargo --version` | NOT FOUND | Rust/cargo is absent on this machine, so `tauri dev` and `tauri build` were not validated here. The scaffold follows the Tauri 2 config shape but native packaging remains unproven. |
+
+**Failures and fixes.** The first touch e2e timed out because the 480 px canvas is wider than the 390 px viewport and `canvas.tap({ x: 20 })` landed offscreen. Tapping the canvas centre then hit the title-screen Settings menu, leaving the flow in `settings`. The test now taps page coordinates `(20, 20)` to unlock input, presses Space twice, waits for `flow.state === "playing"`, and holds RIGHT with `Input.dispatchTouchEvent` so the button is held across real simulation ticks.
+
+**Known limits.**
+
+- Tauri CLI is not installed as a dev dependency, and no app icons or platform bundle metadata exist; native packaging was not validated because cargo is unavailable.
+- Physical gamepad QA, final art, and final composed audio remain open.
+- The Phaser vendor chunk is 318.37 kB gzip; total JS is 368.94 kB gzip, inside the 450 kB budget.
+- E2E remains Chromium-only and uses the DEV warp helper.
+- The FPS overlay is DEV-only and intentionally absent from production builds.
+
+**Next phase.** BUILD-8 / M8: release-candidate hardening, gamepad hardware QA, Tauri packaging on a Rust-enabled machine, and final art/audio replacement.

@@ -51,6 +51,7 @@ export class ActionMap {
   private readonly keys = new Map<Action, Phaser.Input.Keyboard.Key[]>();
   private readonly pressed = new Set<Action>();
   private readonly debugHeld = new Set<Action>();
+  private readonly virtualHeld = new Set<Action>();
   private previous: Record<Action, boolean> = {
     left: false,
     right: false,
@@ -88,38 +89,52 @@ export class ActionMap {
     }
   }
 
+  /** Touch buttons use the same held/edge path as keyboard and gamepad. */
+  setVirtual(action: Action, down: boolean): void {
+    if (down) {
+      if (!this.virtualHeld.has(action)) this.pressed.add(action);
+      this.virtualHeld.add(action);
+    } else {
+      this.virtualHeld.delete(action);
+    }
+  }
+
+  isDown(action: Action): boolean {
+    return this.virtualHeld.has(action) || this.isKeyDown(action);
+  }
+
   consumeTick(): TickInput {
     const pad = this.scene.input.gamepad?.getPad(0) ?? null;
     const stickX = pad?.leftStick?.x ?? 0;
 
     const held: Record<Action, boolean> = {
-      left: this.isKeyDown("left") || this.debugHeld.has("left") || Boolean(pad?.left) || stickX < -0.4,
+      left: this.isDown("left") || this.debugHeld.has("left") || Boolean(pad?.left) || stickX < -0.4,
       right:
-        this.isKeyDown("right") || this.debugHeld.has("right") || Boolean(pad?.right) || stickX > 0.4,
-      up: this.isKeyDown("up") || this.debugHeld.has("up") || Boolean(pad?.up),
-      down: this.isKeyDown("down") || this.debugHeld.has("down") || Boolean(pad?.down),
+        this.isDown("right") || this.debugHeld.has("right") || Boolean(pad?.right) || stickX > 0.4,
+      up: this.isDown("up") || this.debugHeld.has("up") || Boolean(pad?.up),
+      down: this.isDown("down") || this.debugHeld.has("down") || Boolean(pad?.down),
       jump:
-        this.isKeyDown("jump") ||
+        this.isDown("jump") ||
         this.debugHeld.has("jump") ||
         Boolean(pad?.buttons[PAD_BUTTON.jump]?.pressed),
       confirm:
-        this.isKeyDown("confirm") ||
+        this.isDown("confirm") ||
         this.debugHeld.has("confirm") ||
         Boolean(pad?.buttons[PAD_BUTTON.confirm]?.pressed),
       brochure:
-        this.isKeyDown("brochure") ||
+        this.isDown("brochure") ||
         this.debugHeld.has("brochure") ||
         Boolean(pad?.buttons[PAD_BUTTON.brochure]?.pressed),
       pause:
-        this.isKeyDown("pause") ||
+        this.isDown("pause") ||
         this.debugHeld.has("pause") ||
         Boolean(pad?.buttons[PAD_BUTTON.pause]?.pressed),
       cancel:
-        this.isKeyDown("cancel") ||
+        this.isDown("cancel") ||
         this.debugHeld.has("cancel") ||
         Boolean(pad?.buttons[PAD_BUTTON.cancel]?.pressed),
       restart:
-        this.isKeyDown("restart") ||
+        this.isDown("restart") ||
         this.debugHeld.has("restart") ||
         Boolean(pad?.buttons[PAD_BUTTON.restart]?.pressed),
     };
