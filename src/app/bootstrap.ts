@@ -10,10 +10,16 @@ function fitCanvas(game: Phaser.Game): void {
   const canvas = game.canvas;
   if (!canvas) return;
 
-  const scale = Math.max(
-    1,
-    Math.floor(Math.min(window.innerWidth / ROOM_WIDTH, window.innerHeight / ROOM_HEIGHT)),
+  canvas.setAttribute("role", "application");
+  canvas.setAttribute("aria-label", "Not As Advertised game");
+
+  // Keep crisp integer scaling on desktop, but allow a fractional downscale on
+  // phones narrower/shorter than the 480x270 stage instead of clipping it.
+  const rawScale = Math.min(
+    window.innerWidth / ROOM_WIDTH,
+    window.innerHeight / ROOM_HEIGHT,
   );
+  const scale = rawScale >= 1 ? Math.floor(rawScale) : rawScale;
   canvas.style.width = `${ROOM_WIDTH * scale}px`;
   canvas.style.height = `${ROOM_HEIGHT * scale}px`;
   canvas.style.imageRendering = "pixelated";

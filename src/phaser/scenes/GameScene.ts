@@ -290,6 +290,7 @@ export class GameScene extends Phaser.Scene {
     graphics.clear();
     graphics.fillStyle(print ? palette.paper : palette.ink, 1);
     graphics.fillRect(0, 0, ROOM_WIDTH, ROOM_HEIGHT);
+    this.drawGrid(graphics, palette, print);
 
     for (let ty = 0; ty < tiles.length; ty += 1) {
       for (let tx = 0; tx < tiles[ty].length; tx += 1) {
@@ -309,6 +310,8 @@ export class GameScene extends Phaser.Scene {
           graphics.fillRect(x, y, TILE_SIZE, 5);
           graphics.fillStyle(palette.paper, print ? 0.9 : 0.55);
           graphics.fillRect(x, y, TILE_SIZE, 1);
+          graphics.fillStyle(palette.shadow, 0.35);
+          graphics.fillRect(x, y + 5, TILE_SIZE, 1);
         } else if (kind === "spike") {
           graphics.fillStyle(palette.hazard, 1);
           for (let spike = 0; spike < 3; spike += 1) {
@@ -344,6 +347,34 @@ export class GameScene extends Phaser.Scene {
     this.drawMeter(graphics, palette);
   }
 
+  /** A faint blueprint grid gives empty space depth without touching gameplay. */
+  private drawGrid(
+    graphics: Phaser.GameObjects.Graphics,
+    palette: Palette,
+    print: boolean,
+  ): void {
+    const line = print ? palette.shadow : palette.paper;
+    const majorStep = TILE_SIZE * 4;
+
+    graphics.fillStyle(line, print ? 0.055 : 0.04);
+    for (let x = TILE_SIZE; x < ROOM_WIDTH; x += TILE_SIZE) {
+      if (x % majorStep === 0) continue;
+      graphics.fillRect(x, 0, 1, ROOM_HEIGHT);
+    }
+    for (let y = TILE_SIZE; y < ROOM_HEIGHT; y += TILE_SIZE) {
+      if (y % majorStep === 0) continue;
+      graphics.fillRect(0, y, ROOM_WIDTH, 1);
+    }
+
+    graphics.fillStyle(line, print ? 0.1 : 0.075);
+    for (let x = majorStep; x < ROOM_WIDTH; x += majorStep) {
+      graphics.fillRect(x, 0, 1, ROOM_HEIGHT);
+    }
+    for (let y = majorStep; y < ROOM_HEIGHT; y += majorStep) {
+      graphics.fillRect(0, y, ROOM_WIDTH, 1);
+    }
+  }
+
   private drawMeter(graphics: Phaser.GameObjects.Graphics, palette: Palette): void {
     const value = Math.max(0, Math.min(METER_MAX, this.world.meter.value));
     const baseX = 14;
@@ -352,6 +383,8 @@ export class GameScene extends Phaser.Scene {
       this.world.brochure.state === "up" || this.world.brochure.state === "raising";
     const flutter = draining && !this.flow.settings.reducedMotion;
 
+    graphics.fillStyle(0x000000, 0.35);
+    graphics.fillRect(5, ROOM_HEIGHT - 23, 64, 20);
     graphics.fillStyle(palette.ink, 0.72);
     graphics.fillRect(4, ROOM_HEIGHT - 24, 64, 20);
     graphics.lineStyle(1, palette.meter, 0.65);
@@ -443,6 +476,11 @@ export class GameScene extends Phaser.Scene {
     graphics.fillRect(x + 3, y + 4, TILE_SIZE - 6, TILE_SIZE - 4);
     graphics.fillStyle(palette.paper, 0.85);
     graphics.fillRect(x + 6, y + 7, 4, 2);
+    if (!this.flow.settings.reducedMotion) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.world.tick * 0.09);
+      graphics.lineStyle(1, palette.sun, 0.2 + pulse * 0.35);
+      graphics.strokeRect(x - 1.5, y - 1.5, TILE_SIZE + 3, TILE_SIZE + 3);
+    }
     if (this.flow.settings.colourblind) {
       graphics.lineStyle(2, palette.paper, 0.9);
       graphics.strokeRect(x - 1, y - 1, TILE_SIZE + 2, TILE_SIZE + 2);
