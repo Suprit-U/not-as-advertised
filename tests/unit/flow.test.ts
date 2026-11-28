@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { emptySave, type SaveData } from "../../src/save/schema";
+import { recordRun } from "../../src/save/save";
 import { makeInput, NO_INPUT } from "../../src/sim/input";
 import {
   DEATH_CARD_TICKS,
   GameFlow,
   gradeFor,
   INTRO_TICKS,
+  menuItemsFor,
   PROMPT_TICKS,
   type FlowRoom,
 } from "../../src/sim/flow";
@@ -434,5 +437,84 @@ describe("menus and settings flow", () => {
 
     flow.activateMenuIndex(0, 1);
     expect(flow.settings.master).toBe(master);
+  });
+
+  it("toggles mute from the settings menu", () => {
+    const flow = new GameFlow(rooms);
+    flow.handleInput(makeInput({ downPressed: true }));
+    flow.handleInput(makeInput({ confirmPressed: true }));
+
+    for (let index = 0; index < 7; index += 1) {
+      flow.handleInput(makeInput({ downPressed: true }));
+    }
+    expect(flow.menuIndex).toBe(7);
+    expect(flow.settings.mute).toBe(false);
+
+    flow.handleInput(makeInput({ confirmPressed: true }));
+    expect(flow.settings.mute).toBe(true);
+    expect(flow.settingsRevision).toBeGreaterThan(0);
+  });
+});
+
+describe("save and continue", () => {
+  const progressSave: SaveData = recordRun(
+    emptySave(),
+    "room-a",
+    { timeMs: 12_000, deaths: 0, grade: "Perfect Stay" },
+    "room-b",
+  );
+
+  it("shows Continue only when the save has progress", () => {
+    const fresh = new GameFlow(rooms, undefined, emptySave());
+    expect(fresh.hasProgress).toBe(false);
+    expect(menuItemsFor("title", false).map((item) => item.id)).toEqual([
+      "start",
+      "settings",
+      "credits",
+    ]);
+
+    const saved = new GameFlow(rooms, undefined, progressSave);
+    expect(saved.hasProgress).toBe(true);
+    expect(menuItemsFor("title", true).map((item) => item.id)).toEqual([
+      "continue",
+      "new",
+      "settings",
+      "credits",
+    ]);
+  });
+
+  it("continues at the saved room and starts a new stay from the first room", () => {
+    const flow = new GameFlow(rooms, undefined, progressSave);
+
+    flow.activateMenuIndex(0);
+    expect(flow.state).toBe("intro");
+    expect(flow.roomIndex).toBe(1);
+
+    flow.quitToTitle();
+    flow.activateMenuIndex(1);
+    expect(flow.state).toBe("intro");
+    expect(flow.roomIndex).toBe(0);
+  });
+
+  it("records a completed room, persists it, and exposes the best run", () => {
+    let persisted: SaveData | null = null;
+    const flow = new GameFlow(rooms, undefined, emptySave(), (next) => {
+      persisted = next;
+    });
+    const world = stubWorld();
+    enterPlaying(flow, world);
+    world.completed = true;
+    step(flow, world);
+
+    expect(persisted).not.toBeNull();
+    expect(persisted).toBe(flow.save);
+    expect(flow.saveRevision).toBe(1);
+    expect(flow.save.bestRuns["room-a"]).toMatchObject({
+      timeMs: 17,
+      deaths: 0,
+      grade: "Perfect Stay",
+    });
+    expect(flow.save.lastRoomId).toBe("room-b");
+    expect(flow.snapshot().bestRuns["room-a"]?.grade).toBe("Perfect Stay");
   });
 });

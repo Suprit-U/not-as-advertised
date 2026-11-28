@@ -8,6 +8,7 @@ export interface GameSettings {
   reducedMotion: boolean;
   colourblind: boolean;
   brochureMode: BrochureMode;
+  mute: boolean;
 }
 
 export const SETTINGS_KEY = "naa.settings.v1";
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   reducedMotion: false,
   colourblind: false,
   brochureMode: "toggle",
+  mute: false,
 };
 
 export interface SettingsStorage {
@@ -55,6 +57,7 @@ export function sanitizeSettings(value: unknown): GameSettings {
       input.brochureMode === "hold" || input.brochureMode === "toggle"
         ? input.brochureMode
         : DEFAULT_SETTINGS.brochureMode,
+    mute: typeof input.mute === "boolean" ? input.mute : DEFAULT_SETTINGS.mute,
   };
 }
 

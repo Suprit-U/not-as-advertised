@@ -336,3 +336,62 @@
 - Rooms are hand-authored JSON. M7 should add route and feel passes before treating the eight-room set as final.
 
 **Next phase.** BUILD-7 / M7: feel, audio, save, gamepad, touch, and Tauri. Keep the eight-room campaign and BUILD-5 menus green. Do not start BUILD-7 in this increment.
+
+---
+
+## BUILD-7A — M7 Audio, VFX, and Save
+
+**Date:** 28 November 2026
+
+**Scope.** Finish the M7 audio, VFX, and save slice without starting touch controls, Tauri packaging, or performance tuning. Add asset-free WebAudio P0 SFX and three GDD-tempo music beds, a first-input unlock and mixer, death/reprint ducking, the existing deterministic VFX layer wired into play, a Zod-validated v1 save with backup and corrupt-file fallback, Continue after reload, and grade records in the review card. Prove the work with unit and browser tests.
+
+**Decisions.**
+
+- **One audio engine, created in bootstrap.** `src/app/bootstrap.ts` constructs `AudioEngine` before Phaser and passes it to `BootScene`, `GameScene`, and `UiScene`. No scene creates its own context, so the first pointer/key/touch/gamepad input unlocks one graph and every bus shares the same settings. `BootScene` applies persisted settings before the first frame.
+- **Synthesis, not files.** P0 cues are short oscillator/noise envelopes: jump, land, death, brochure raise/lower, hazard, and exit, plus reprint, complete, and UI. There are no external audio assets and no network fetches.
+- **Three GDD beds.** Arrival is 92 BPM, Pool Deck is 104 BPM, and Buffet is 120 BPM, scheduled from the current zone. Spa, Penthouse, and Roof reuse the closest bed until the final soundtrack; the mapping is explicit and unit-tested.
+- **Mixer and ducking.** Master −3 dB, music −12 dB, SFX −6 dB, UI −9 dB, and ambience −18 dB match the GDD. User master/music/SFX values are squared and clamped; mute forces every bus to zero. Death and reprint duck music by −6 dB for 200 ms.
+- **VFX stay visual-only.** `src/phaser/vfx.ts` handles death flash, page flutter, squash/stretch, and particle bursts. Camera shake is capped at two pixels, the total live particle count is capped at 64 across bursts and confetti, and reduced motion removes flutter, flash, squash, and death offset. The shake slider scales particle counts and motion; colourblind mode adds square/circle/triangle particle tells.
+- **Save is small and defensive.** `naa.save.v1` stores version, unlocked rooms, best runs, seen hints, endings, last room, and update time. The previous valid primary is copied to `naa.save.v1.bak` before a write. Corrupt JSON, wrong versions, bad grades, negative times, or quota failures never throw; loading falls back primary → backup → empty.
+- **Continue is progress-driven.** The title menu grows a Continue row when `hasProgress` is true and resumes `lastRoomId`; New Stay starts at room one. Completing a room records time, deaths, and grade, unlocks the next room, persists through the flow callback, and exposes best runs to the review card.
+- **Review shows the record.** Each result line keeps its run data and appends the saved best grade for that room, so a replay can be compared without adding another screen.
+
+**Files added.**
+
+- `src/audio/AudioEngine.ts`.
+- `src/phaser/vfx.ts`.
+- `src/save/schema.ts`, `src/save/save.ts`.
+- `src/app/settings.ts` (app-facing settings re-export).
+- `tests/unit/audio.test.ts`, `tests/unit/save.test.ts`, `tests/unit/vfx.test.ts`.
+- `tests/e2e/save.spec.ts`.
+
+**Files changed.**
+
+- `src/app/bootstrap.ts`, `src/phaser/game.ts`.
+- `src/phaser/scenes/BootScene.ts`, `GameScene.ts`, `UiScene.ts`.
+- `src/sim/flow.ts`, `src/sim/settings.ts`, `src/sim/world.ts`.
+- `content/levels/manifest.ts`.
+- `tests/unit/flow.test.ts`, `tests/unit/settings.test.ts`.
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean across audio, VFX, save, flow, scenes, and tests. |
+| `npm test` | PASS | 13 files, 113 tests: flow 26, traps 13, level 11, save 12, world 10, settings 7, collision 7, player 6, brochure 5, clock 5, audio 4, vfx 4, meter 3. |
+| `npm run test:e2e` | PASS | 4 Playwright tests, 18.5 s: eight-room campaign, opening mechanics, menus/settings persistence, and Continue after reload. |
+| `npm run build` | PASS | 139 modules; JS 1,371.84 kB min / 366.42 kB gzip; CSS 0.21 kB / 0.16 kB gzip; HTML 0.41 kB / 0.29 kB gzip. Vite still warns the chunk exceeds 500 kB minified. |
+
+**Failures and fixes.** The first typecheck and test run failed because the partial settings work added `mute` without updating the existing settings round-trip and repair expectations; both tests now include `mute`. The new flow save test expected `timeMs: 0`, but the completion tick had already advanced once, so the recorded run is 17 ms; the assertion now matches the actual one-tick run. The VFX zero-shake test exposed that squash/stretch was gated only by reduced motion; it is now also gated by the shake slider. No command failed in the final pass.
+
+**Known issues.**
+
+- Bundle is 366.42 kB gzip, inside the 450 kB budget but above Vite's warning threshold; the custom Phaser build remains deferred.
+- Three beds cover six zones by reuse. Spa, Penthouse, and Roof have no bespoke music yet.
+- Audio is synthesized, not final-composed; there is no dynamic layer, ambience bed, or 400 ms pre-reprint silence yet.
+- The save stores campaign progress and best runs only. Settings still use the separate `naa.settings.v1` key; there is no settings backup or cloud sync.
+- Touch controls, physical gamepad QA, Tauri packaging, performance tuning, and final art remain BUILD-7B.
+- E2E is Chromium-only and uses the DEV warp helper to reach exits; it proves save/continue and presentation wiring, not frame-by-frame traversal.
+
+**Next phase.** BUILD-7B / M7: touch controls, physical gamepad pass, Tauri packaging, performance and bundle checks, and release-candidate hardening. Keep the audio, VFX, save, eight-room campaign, and BUILD-5 menus green.

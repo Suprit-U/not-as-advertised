@@ -1,3 +1,5 @@
+import { emptySave, type BestRun, type SaveData } from "../save/schema";
+import { hasProgress as hasSavedProgress, recordRun } from "../save/save";
 import { DEFAULT_SETTINGS, type GameSettings, type BrochureMode } from "./settings";
 import type { TickInput } from "./types";
 import type { World } from "./world";
@@ -6,6 +8,7 @@ export interface FlowRoom {
   id: string;
   title: string;
   par: number;
+  zone?: string;
 }
 
 export type FlowState =
@@ -27,7 +30,8 @@ export type SettingsKey =
   | "shake"
   | "reducedMotion"
   | "colourblind"
-  | "brochureMode";
+  | "brochureMode"
+  | "mute";
 export type MenuItemKind = "action" | "slider" | "toggle" | "choice";
 
 export interface MenuItem {
@@ -69,6 +73,9 @@ export interface FlowSnapshot {
   deathCause: string;
   completedRooms: number;
   roomCount: number;
+  hasProgress: boolean;
+  bestRuns: Record<string, BestRun>;
+  saveRevision: number;
 }
 
 export const INTRO_TICKS = 90;
@@ -81,6 +88,17 @@ export const TITLE_MENU: readonly MenuItem[] = [
   { id: "settings", label: "Settings", kind: "action" },
   { id: "credits", label: "Credits", kind: "action" },
 ];
+
+const CONTINUE_TITLE_MENU: readonly MenuItem[] = [
+  { id: "continue", label: "Continue", kind: "action" },
+  { id: "new", label: "New Stay", kind: "action" },
+  { id: "settings", label: "Settings", kind: "action" },
+  { id: "credits", label: "Credits", kind: "action" },
+];
+
+export function titleMenu(hasProgress: boolean): readonly MenuItem[] {
+  return hasProgress ? CONTINUE_TITLE_MENU : TITLE_MENU;
+}
 
 export const PAUSE_MENU: readonly MenuItem[] = [
   { id: "resume", label: "Resume", kind: "action" },
@@ -98,15 +116,16 @@ export const SETTINGS_MENU: readonly MenuItem[] = [
   { id: "reduced-motion", label: "Reduced motion", kind: "toggle", key: "reducedMotion" },
   { id: "colourblind", label: "Colourblind mode", kind: "toggle", key: "colourblind" },
   { id: "brochure-mode", label: "Brochure", kind: "choice", key: "brochureMode" },
+  { id: "mute", label: "Mute all", kind: "toggle", key: "mute" },
   { id: "back", label: "Back", kind: "action" },
 ];
 
 export const CREDITS_MENU: readonly MenuItem[] = [{ id: "back", label: "Back", kind: "action" }];
 
-export function menuItemsFor(menu: MenuScreen): readonly MenuItem[] {
+export function menuItemsFor(menu: MenuScreen, hasProgress = false): readonly MenuItem[] {
   switch (menu) {
     case "title":
-      return TITLE_MENU;
+      return titleMenu(hasProgress);
     case "pause":
       return PAUSE_MENU;
     case "settings":
@@ -126,6 +145,8 @@ export class GameFlow {
   readonly rooms: FlowRoom[];
   settings: GameSettings;
   settingsRevision = 0;
+  save: SaveData;
+  saveRevision = 0;
   state: FlowState = "title";
   paused = false;
   roomIndex = 0;
@@ -150,15 +171,27 @@ export class GameFlow {
   private returnState: FlowState = "title";
   private returnMenu: MenuScreen = "title";
   private returnIndex = 0;
+  private readonly onSave?: (save: SaveData) => void;
 
-  constructor(rooms: FlowRoom[], settings: GameSettings = DEFAULT_SETTINGS) {
+  constructor(
+    rooms: FlowRoom[],
+    settings: GameSettings = DEFAULT_SETTINGS,
+    save: SaveData = emptySave(),
+    onSave?: (save: SaveData) => void,
+  ) {
     if (rooms.length === 0) throw new Error("GameFlow needs at least one room.");
     this.rooms = rooms;
     this.settings = { ...settings };
+    this.save = save;
+    this.onSave = onSave;
   }
 
   get room(): FlowRoom {
     return this.rooms[this.roomIndex] ?? this.rooms[0];
+  }
+
+  get hasProgress(): boolean {
+    return hasSavedProgress(this.save);
   }
 
   get menu(): MenuScreen | null {
@@ -178,12 +211,23 @@ export class GameFlow {
     return !this.paused && (this.state === "playing" || this.state === "dead");
   }
 
-  start(): void {
+  start(continueSave = false): void {
     if (this.state !== "title") return;
+    this.results = [];
+    if (continueSave && this.hasProgress) {
+      const index = this.rooms.findIndex((room) => room.id === this.save.lastRoomId);
+      this.roomIndex = index >= 0 ? index : 0;
+    } else {
+      this.roomIndex = 0;
+    }
+    this.seenDeaths = 0;
+    this.currentDeaths = 0;
+    this.grade = null;
     this.state = "intro";
     this.introTicks = INTRO_TICKS;
     this.titleTicks = TITLE_TICKS;
     this.promptTicks = this.roomIndex === 0 ? PROMPT_TICKS : 0;
+    this.resetToken += 1;
   }
 
   togglePause(): void {
@@ -379,7 +423,7 @@ export class GameFlow {
   focusMenuIndex(index: number): void {
     const menu = this.menu;
     if (!menu) return;
-    const items = menuItemsFor(menu);
+    const items = menuItemsFor(menu, this.hasProgress);
     if (index < 0 || index >= items.length) return;
     this.menuIndices[menu] = index;
   }
@@ -387,7 +431,7 @@ export class GameFlow {
   activateMenuIndex(index: number, delta = 1): void {
     const menu = this.menu;
     if (!menu) return;
-    const items = menuItemsFor(menu);
+    const items = menuItemsFor(menu, this.hasProgress);
     if (index < 0 || index >= items.length) return;
     this.menuIndices[menu] = index;
     this.confirmSelection(delta);
@@ -396,7 +440,7 @@ export class GameFlow {
   private moveSelection(delta: number): void {
     const menu = this.menu;
     if (!menu) return;
-    const items = menuItemsFor(menu);
+    const items = menuItemsFor(menu, this.hasProgress);
     const current = this.menuIndices[menu];
     this.menuIndices[menu] = (current + delta + items.length) % items.length;
   }
@@ -408,9 +452,18 @@ export class GameFlow {
 
     switch (menu) {
       case "title":
-        if (index === 0) this.start();
-        else if (index === 1) this.openSubmenu("settings");
-        else if (index === 2) this.openSubmenu("credits");
+        if (this.hasProgress) {
+          if (index === 0) this.start(true);
+          else if (index === 1) this.start(false);
+          else if (index === 2) this.openSubmenu("settings");
+          else if (index === 3) this.openSubmenu("credits");
+        } else if (index === 0) {
+          this.start(false);
+        } else if (index === 1) {
+          this.openSubmenu("settings");
+        } else if (index === 2) {
+          this.openSubmenu("credits");
+        }
         break;
       case "pause":
         if (index === 0) this.setPaused(false);
@@ -484,6 +537,10 @@ export class GameFlow {
         this.settingsRevision += 1;
         return;
       }
+      case "mute":
+        this.settings = { ...current, mute: !current.mute };
+        this.settingsRevision += 1;
+        return;
     }
   }
 
@@ -520,6 +577,19 @@ export class GameFlow {
       par: this.room.par,
       grade,
     });
+    const nextRoom = this.rooms[this.roomIndex + 1];
+    this.save = recordRun(
+      this.save,
+      this.room.id,
+      {
+        timeMs: Math.round((this.elapsedTicks / 60) * 1000),
+        deaths: this.currentDeaths,
+        grade,
+      },
+      nextRoom?.id,
+    );
+    this.saveRevision += 1;
+    this.onSave?.(this.save);
     this.state = "complete";
   }
 
@@ -547,6 +617,9 @@ export class GameFlow {
       deathCause: this.deathCause,
       completedRooms: this.results.length,
       roomCount: this.rooms.length,
+      hasProgress: this.hasProgress,
+      bestRuns: { ...this.save.bestRuns },
+      saveRevision: this.saveRevision,
     };
   }
 }

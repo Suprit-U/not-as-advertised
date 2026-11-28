@@ -24,6 +24,16 @@ import type {
   WorldSnapshot,
 } from "./types";
 
+export interface WorldEvents {
+  onJump?: () => void;
+  onLand?: () => void;
+  onDeath?: (cause: string) => void;
+  onHazard?: (cause: string) => void;
+  onBrochure?: (raising: boolean) => void;
+  onExit?: () => void;
+  onReprint?: (layer: Layer) => void;
+}
+
 export interface WorldInit {
   geometry: LevelGeometry;
   printGeometry?: LevelGeometry;
@@ -33,6 +43,7 @@ export interface WorldInit {
   traps?: TrapDefinition[];
   entities?: TrapEntity[];
   deathCause?: string;
+  events?: WorldEvents;
 }
 
 /**
@@ -62,6 +73,7 @@ export class World {
 
   private readonly initialBrochureAllowed: boolean;
   private readonly defaultDeathCause: string;
+  private readonly events: WorldEvents;
   private deathTick = 0;
 
   constructor(init: WorldInit) {
@@ -72,6 +84,7 @@ export class World {
     this.brochureAllowed = init.brochureAllowed ?? true;
     this.initialBrochureAllowed = this.brochureAllowed;
     this.defaultDeathCause = init.deathCause ?? "unadvertised hazard";
+    this.events = init.events ?? {};
     this.player = createPlayer(this.spawn);
     this.traps = new TrapRuntime(init.traps ?? [], init.entities ?? []);
   }
@@ -107,6 +120,7 @@ export class World {
       return;
     }
 
+    const layerBefore = this.brochure.layer;
     if (this.brochureMode === "hold") {
       if (input.brochurePressed && !this.meter.locked && this.brochure.state === "down") {
         const allowed = this.brochureAllowed && this.canSwapTo(this.targetLayer());
@@ -126,8 +140,13 @@ export class World {
       this.brochure.forceLower();
     }
 
+    const groundedBefore = this.player.grounded;
+    const vyBefore = this.player.vy;
     stepPlayer(this.player, this.geometry, input, this.traps.getSolids(this.brochure.layer));
+    if (this.player.vy < 0 && vyBefore >= 0 && !this.player.grounded) this.events.onJump?.();
+    if (this.player.grounded && !groundedBefore) this.events.onLand?.();
 
+    let reprinted = false;
     this.traps.step({
       player: this.player,
       layer: this.brochure.layer,
@@ -143,9 +162,16 @@ export class World {
         this.brochure.forceLayer(layer);
         this.reprintTicks = 0;
         this.reprintTarget = null;
+        reprinted = true;
+        this.events.onReprint?.(layer);
       },
     });
     if (this.reprintTicks > 0) this.reprintTicks -= 1;
+
+    if (!reprinted) {
+      if (layerBefore === "real" && this.brochure.layer === "print") this.events.onBrochure?.(true);
+      if (layerBefore === "print" && this.brochure.layer === "real") this.events.onBrochure?.(false);
+    }
 
     this.checkExit();
     if (this.completed) return;
@@ -278,11 +304,14 @@ export class World {
       )
     ) {
       this.completed = true;
+      this.events.onExit?.();
     }
   }
 
   private kill(cause = this.defaultDeathCause): void {
     if (this.lifeState !== "alive") return;
+    this.events.onHazard?.(cause);
+    this.events.onDeath?.(cause);
     this.deaths += 1;
     this.lastDeathCause = cause;
     this.lifeState = "dying";

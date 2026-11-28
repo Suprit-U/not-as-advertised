@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { SLICE_MANIFEST } from "../../../content/levels/manifest";
 import { publishDebugState } from "../../app/debug";
+import type { AudioEngine, MusicZone } from "../../audio/AudioEngine";
 import { listRooms, loadSliceRoom } from "../../level/rooms";
+import { loadSave, saveSave } from "../../save/save";
 import { FixedStepClock } from "../../sim/clock";
 import {
   METER_MAX,
@@ -17,12 +19,14 @@ import { World } from "../../sim/world";
 import type { DebugState, TickInput } from "../../sim/types";
 import { ActionMap } from "../input/ActionMap";
 import { paletteFor, type Palette } from "../render/palette";
+import { Vfx } from "../vfx";
 
 export class GameScene extends Phaser.Scene {
   private flow!: GameFlow;
   private world!: World;
   private graphics!: Phaser.GameObjects.Graphics;
   private actionMap!: ActionMap;
+  private readonly vfx = new Vfx();
   private readonly clock = new FixedStepClock();
   private loadedRoomIndex = -1;
   private loadedResetToken = -1;
@@ -30,14 +34,20 @@ export class GameScene extends Phaser.Scene {
   private lastSettingsRevision = 0;
   private lastDeaths = 0;
   private lastDenied = false;
+  private lastFlowState = "title";
 
-  constructor() {
+  constructor(private readonly audio: AudioEngine) {
     super("Game");
   }
 
   create(): void {
-    this.flow = new GameFlow([...SLICE_MANIFEST], loadSettings());
+    this.flow = new GameFlow([...SLICE_MANIFEST], loadSettings(), loadSave(), (next) => {
+      saveSave(next);
+    });
+    this.audio.applySettings(this.flow.settings);
+    this.vfx.configure(this.flow.settings);
     this.lastSettingsRevision = this.flow.settingsRevision;
+    this.lastFlowState = this.flow.state;
     this.loadWorld();
     this.actionMap = new ActionMap(this);
     this.graphics = this.add.graphics();
@@ -57,8 +67,19 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const input = this.actionMap.consumeTick();
+    if (
+      input.left ||
+      input.right ||
+      input.jumpHeld ||
+      input.brochureHeld ||
+      input.confirmPressed ||
+      input.pausePressed
+    ) {
+      this.audio.ensureUnlocked();
+    }
 
     if (this.flow.handleInput(input)) {
+      this.audio.play("ui");
       this.afterMenuInput();
       return;
     }
@@ -91,6 +112,13 @@ export class GameScene extends Phaser.Scene {
       };
     }
 
+    if (this.flow.state === "complete" && this.lastFlowState !== "complete") {
+      this.audio.play("complete");
+      this.vfx.onComplete(this.flow.settings);
+    }
+    this.lastFlowState = this.flow.state;
+    this.vfx.step(this.flow.settings);
+
     this.syncPause();
     this.maybeShake();
     this.render();
@@ -108,7 +136,46 @@ export class GameScene extends Phaser.Scene {
 
   private loadWorld(): void {
     const snapshot = this.flow.snapshot();
-    this.world = new World(loadSliceRoom(snapshot.roomIndex));
+    const level = loadSliceRoom(snapshot.roomIndex);
+    this.world = new World({
+      geometry: level.geometry,
+      printGeometry: level.printGeometry,
+      spawn: level.spawn,
+      exit: level.exit,
+      brochureAllowed: level.brochureAllowed,
+      traps: level.traps,
+      entities: level.entities,
+      events: {
+        onJump: () => {
+          this.audio.play("jump");
+          this.vfx.onJump(this.flow.settings, this.world.player);
+        },
+        onLand: () => {
+          this.audio.play("land");
+          this.vfx.onLand(this.flow.settings, this.world.player);
+        },
+        onDeath: () => {
+          this.audio.play("death");
+          this.vfx.onDeath(this.flow.settings, this.world.player);
+        },
+        onHazard: () => {
+          this.audio.play("hazard");
+        },
+        onBrochure: (raising) => {
+          this.audio.play(raising ? "brochureRaise" : "brochureLower");
+          this.vfx.onBrochure(this.flow.settings);
+        },
+        onExit: () => {
+          this.audio.play("exit");
+          this.vfx.onExit(this.flow.settings, this.world.player);
+        },
+        onReprint: () => {
+          this.audio.play("reprint");
+          this.vfx.onReprint(this.flow.settings);
+        },
+      },
+    });
+    this.audio.setZone((this.flow.room.zone as MusicZone | undefined) ?? "arrival");
     this.world.brochureMode = this.flow.settings.brochureMode;
     this.loadedRoomIndex = snapshot.roomIndex;
     this.loadedResetToken = snapshot.resetToken;
@@ -133,6 +200,7 @@ export class GameScene extends Phaser.Scene {
     this.lastPaused = paused;
     this.world.setPaused(paused);
     this.clock.setPaused(paused);
+    this.audio.setPaused(paused);
     if (!paused) this.clock.reset();
   }
 
@@ -140,6 +208,8 @@ export class GameScene extends Phaser.Scene {
     if (this.flow.settingsRevision === this.lastSettingsRevision) return;
     this.lastSettingsRevision = this.flow.settingsRevision;
     saveSettings(this.flow.settings);
+    this.audio.applySettings(this.flow.settings);
+    this.vfx.configure(this.flow.settings);
     this.world.brochureMode = this.flow.settings.brochureMode;
     if (this.flow.settings.reducedMotion) this.cameras.main.resetFX();
   }
@@ -161,10 +231,12 @@ export class GameScene extends Phaser.Scene {
     const settings = this.flow.settings;
     if (settings.reducedMotion || settings.shake <= 0) return;
     const scale = settings.shake / 100;
+    // Phaser's intensity is a fraction of the camera, so cap it at two pixels.
+    const maxIntensity = 2 / ROOM_WIDTH;
     if (deathRose) {
-      this.cameras.main.shake(140, 0.012 * scale);
+      this.cameras.main.shake(140, Math.min(maxIntensity, 0.012 * scale));
     } else if (deniedRose) {
-      this.cameras.main.shake(70, 0.004 * scale);
+      this.cameras.main.shake(70, Math.min(maxIntensity, 0.004 * scale));
     }
   }
 
@@ -241,6 +313,7 @@ export class GameScene extends Phaser.Scene {
     this.drawTrapEntities(graphics, palette);
     this.drawExit(graphics, palette);
     this.drawPlayer(graphics, palette);
+    this.vfx.draw(graphics, palette, this.world.player);
 
     if (!reducedMotion && this.world.flashTicks > 0) {
       graphics.fillStyle(palette.hazard, 0.22);
@@ -357,15 +430,18 @@ export class GameScene extends Phaser.Scene {
 
   private drawPlayer(graphics: Phaser.GameObjects.Graphics, palette: Palette): void {
     const player = this.world.player;
-    const x = Math.round(player.x);
-    const y = Math.round(player.y);
+    const transform = this.vfx.playerTransform();
+    const width = PLAYER_WIDTH * transform.sx;
+    const height = PLAYER_HEIGHT * transform.sy;
+    const x = Math.round(player.x + (PLAYER_WIDTH - width) / 2 + this.vfx.playerOffset());
+    const y = Math.round(player.y + PLAYER_HEIGHT - height);
 
     graphics.fillStyle(palette.paper, 1);
-    graphics.fillRect(x, y + 4, PLAYER_WIDTH, PLAYER_HEIGHT - 4);
+    graphics.fillRect(x, y + 4, width, height - 4);
     graphics.fillStyle(palette.sun, 1);
-    graphics.fillRect(x - 1, y, PLAYER_WIDTH + 2, 5);
+    graphics.fillRect(x - 1, y, width + 2, 5);
     graphics.fillStyle(palette.hazard, 1);
-    graphics.fillRect(x + 2, y + 8, PLAYER_WIDTH - 4, 2);
+    graphics.fillRect(x + 2, y + 8, width - 4, 2);
     graphics.fillStyle(palette.ink, 1);
     graphics.fillRect(x + 3, y + 6, 2, 1);
     graphics.fillRect(x + 7, y + 6, 2, 1);
@@ -395,6 +471,7 @@ export class GameScene extends Phaser.Scene {
   };
 
   private readonly handleShutdown = (): void => {
+    this.audio.dispose();
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibility);
     this.events.off("menu-activate", this.handleMenuActivate);

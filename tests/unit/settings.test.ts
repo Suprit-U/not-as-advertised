@@ -36,6 +36,7 @@ describe("settings persistence", () => {
       reducedMotion: true,
       colourblind: true,
       brochureMode: "hold" as const,
+      mute: true,
     };
 
     expect(saveSettings(settings, storage)).toBe(true);
@@ -68,6 +69,7 @@ describe("settings persistence", () => {
       reducedMotion: DEFAULT_SETTINGS.reducedMotion,
       colourblind: true,
       brochureMode: DEFAULT_SETTINGS.brochureMode,
+      mute: DEFAULT_SETTINGS.mute,
     });
   });
 

@@ -1,6 +1,6 @@
 # Level Devil Blueprint — *Not As Advertised*
 
-A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-6 completes the eight-room MVP campaign with real data, tests, and a safe dev warp.
+A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-7A adds synthesized audio, VFX, and a versioned save to the eight-room MVP campaign.
 
 ## The game
 
@@ -10,7 +10,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 ## Status
 
-**BUILD-6 complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, M4 First Playable, M5 Menus & Slice Polish, and M6 Content Complete are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with nine primitives, seven family recipes, eight JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. BUILD-5 adds title/pause/settings/credits menus, keyboard/gamepad/pointer focus, persisted settings under `naa.settings.v1`, live shake/reduced-motion/colourblind/brochure-mode options, and the three-element HUD polish. BUILD-6 adds the five remaining rooms, the exact eight-room manifest, the Management Reprint layer-swap preview, safe dev warping, and a campaign e2e. The campaign runs Welcome Amenities → Poolside → Infinity Pool → Room with a View → Complimentary Breakfast → The Fine Print → Do Not Disturb → The Renovation. Feel, audio, save, gamepad, touch, and Tauri are next (M7).
+**BUILD-7A complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, M4 First Playable, M5 Menus & Slice Polish, M6 Content Complete, and the M7 audio/VFX/save slice are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with nine primitives, seven family recipes, eight JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. BUILD-5 adds menus, keyboard/gamepad/pointer focus, persisted settings under `naa.settings.v1`, live shake/reduced-motion/colourblind/brochure-mode options, and the three-element HUD. BUILD-6 adds the five remaining rooms, the exact eight-room manifest, the Management Reprint layer-swap preview, safe dev warping, and a campaign e2e. BUILD-7A adds asset-free WebAudio P0 SFX and three GDD-tempo beds, first-input unlock, mixer and ducking, the VFX layer (death flash, ≤2 px shake, squash/stretch, page flutter, ≤64 particles), and a Zod v1 save with backup/fallback, Continue, and best-run grades. The campaign runs Welcome Amenities → Poolside → Infinity Pool → Room with a View → Complimentary Breakfast → The Fine Print → Do Not Disturb → The Renovation. Touch, Tauri packaging, physical gamepad QA, and performance tuning are next (BUILD-7B).
 
 ## Documents
 
@@ -52,14 +52,16 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | `docs/` | The phase documents plus the build log. |
 | `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, flow, settings, deterministic trap runtime, constants, types. |
 | `src/level/` | Zod level schema, JSON loader with real/print layers, manifest validation, and the eight-room campaign order. |
-| `src/phaser/` | Phaser scenes, the menu-aware input map, and the colourblind palette. |
+| `src/audio/` | Asset-free WebAudio engine: P0 SFX, three GDD-tempo beds, mixer, unlock, and ducking. |
+| `src/save/` | Zod v1 save schema, localStorage persistence, backup, corrupt-file fallback, and best-run records. |
+| `src/phaser/` | Phaser scenes, the menu-aware input map, the colourblind palette, and the VFX layer. |
 | `content/levels/` | Data-authored rooms: `greybox-01` plus the eight campaign rooms from `arrival-01-01` to `roof-01-01`. |
-| `tests/unit/` | Vitest simulation, flow, settings, trap, and schema tests (10 files, 89 tests). |
-| `tests/e2e/` | Playwright browser tests (3 tests: campaign/review, opening mechanics, menus/settings). |
+| `tests/unit/` | Vitest simulation, flow, settings, save, audio, VFX, trap, and schema tests (13 files, 113 tests). |
+| `tests/e2e/` | Playwright browser tests (4 tests: campaign/review, opening mechanics, menus/settings, save/continue). |
 | `research/` | Source notes, URLs, and the Phase 2 name check. |
 | `design/` | Empty; future working notes after the GDD. |
 | `tech/` | Empty; future implementation notes. |
 
 ## Next action
 
-BUILD-7 / M7: feel, audio, save, gamepad, touch, and Tauri. Add the audio mixer, full save/progression, physical gamepad and touch passes, and desktop packaging while keeping the eight-room campaign and BUILD-5 menus green. Do not start BUILD-7 in this increment. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
+BUILD-7B / M7: touch controls, physical gamepad QA, Tauri packaging, performance and bundle checks, and release-candidate hardening. Keep the audio, VFX, save, eight-room campaign, and BUILD-5 menus green. Do not start BUILD-7B in this increment. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.

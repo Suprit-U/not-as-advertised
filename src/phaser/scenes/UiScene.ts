@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import type { AudioEngine } from "../../audio/AudioEngine";
+import type { BestRun } from "../../save/schema";
 import { ROOM_HEIGHT, ROOM_WIDTH } from "../../sim/constants";
 import {
   menuItemsFor,
@@ -13,7 +15,7 @@ const PAPER = "#F4EBDD";
 const SUN = "#F2C14E";
 const HAZARD = "#D1495B";
 const MUTED = "#9FB0B8";
-const MAX_MENU_ROWS = 8;
+const MAX_MENU_ROWS = 10;
 
 const CREDITS_TEXT = [
   "Design, code, and traps",
@@ -39,9 +41,10 @@ function formatSeconds(seconds: number): string {
   return `${Math.round(seconds)}s`;
 }
 
-function resultLine(result: RoomResult): string {
+function resultLine(result: RoomResult, best?: BestRun): string {
   const deaths = result.deaths === 1 ? "1 death" : `${result.deaths} deaths`;
-  return `${result.title} — ${result.grade} · ${formatTicks(result.timeTicks)} · ${deaths}`;
+  const base = `${result.title} — ${result.grade} · ${formatTicks(result.timeTicks)} · ${deaths}`;
+  return best ? `${base} · Best ${best.grade}` : base;
 }
 
 function menuTitle(menu: MenuScreen): string {
@@ -85,7 +88,7 @@ export class UiScene extends Phaser.Scene {
   private readonly menuRows: Array<{ text: Phaser.GameObjects.Text; zone: Phaser.GameObjects.Zone }> =
     [];
 
-  constructor() {
+  constructor(private readonly audio: AudioEngine) {
     super("Ui");
   }
 
@@ -259,7 +262,9 @@ export class UiScene extends Phaser.Scene {
       case "title":
         this.showCard(
           "NOT AS ADVERTISED",
-          "A three-room stay.\nThe brochure is not to scale.",
+          flow.hasProgress
+            ? "An eight-room stay.\nContinue where you left off."
+            : "An eight-room stay.\nThe brochure is not to scale.",
           "SPACE / JUMP to check in",
           18,
         );
@@ -284,7 +289,7 @@ export class UiScene extends Phaser.Scene {
         break;
       case "review": {
         const body = [
-          ...flow.results.map(resultLine),
+          ...flow.results.map((result) => resultLine(result, flow.bestRuns[result.roomId])),
           "",
           `Total: ${flow.results.length} rooms · ${formatTicks(flow.results.reduce((sum, result) => sum + result.timeTicks, 0))}`,
         ].join("\n");
@@ -298,7 +303,7 @@ export class UiScene extends Phaser.Scene {
   }
 
   private renderMenu(flow: FlowSnapshot, menu: MenuScreen): void {
-    const items = menuItemsFor(menu);
+    const items = menuItemsFor(menu, flow.hasProgress);
     const isCredits = menu === "credits";
     const height = isCredits ? 210 : menu === "title" ? 170 : Math.max(150, 86 + items.length * 16);
     const titleY = ROOM_HEIGHT / 2 - height / 2 + 24;
@@ -325,7 +330,11 @@ export class UiScene extends Phaser.Scene {
       this.cardBody
         .setVisible(true)
         .setFontSize(9)
-        .setText("A three-room stay.\nThe brochure is not to scale.")
+        .setText(
+          flow.hasProgress
+            ? "An eight-room stay.\nContinue where you left off."
+            : "An eight-room stay.\nThe brochure is not to scale.",
+        )
         .setPosition(ROOM_WIDTH / 2, titleY + 22);
     } else {
       this.cardBody.setVisible(false);
@@ -395,6 +404,10 @@ export class UiScene extends Phaser.Scene {
   }
 
   private emitMenu(event: "menu-focus" | "menu-activate", index: number, delta = 1): void {
+    if (event === "menu-activate") {
+      this.audio.ensureUnlocked();
+      this.audio.play("ui");
+    }
     this.scene.get("Game").events.emit(event, index, delta);
   }
 
