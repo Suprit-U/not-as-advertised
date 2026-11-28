@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="t d">
+  <title id="t">Trap anatomy — fake floors, one-way ledges and print-only platforms</title>
+  <desc id="d">A labelled cross-section of a Not As Advertised room showing a fake floor, a one-way ledge and a print-only platform above a spike pit.</desc>
+  <defs>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#7fc8d8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#f2c14e"/>
+    </marker>
+    <marker id="arrowH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#d1495b"/>
+    </marker>
+    <marker id="arrowS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#7fc8d8"/>
+    </marker>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+
+  <rect width="1400" height="760" fill="#0b1013"/>
+  <rect width="1400" height="760" fill="url(#g)"/>
+
+  <!-- header -->
+  <text x="80" y="64" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="5" fill="#7fc8d8">TRAP ANATOMY</text>
+  <text x="80" y="106" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#f4ebdd">Three ways the room lies to you</text>
+
+  <!-- room frame -->
+  <rect x="80" y="140" width="1240" height="470" rx="8" fill="#101820" stroke="#2e3a42" stroke-width="2"/>
+
+  <!-- ============ LEFT: FAKE FLOOR ============ -->
+  <g>
+    <!-- label -->
+    <rect x="112" y="170" width="300" height="96" rx="8" fill="#1a1216" stroke="#d1495b" stroke-width="1.5"/>
+    <text x="132" y="200" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="2" fill="#d1495b">FAKE FLOOR</text>
+    <text x="132" y="226" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">Looks solid. Drops the second</text>
+    <text x="132" y="248" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">you put your weight on it.</text>
+    <path d="M253 266v186" stroke="#d1495b" stroke-width="1.5" stroke-dasharray="4 5"/>
+
+    <!-- player on the fake tile -->
+    <g transform="translate(238 484)">
+      <rect x="0" y="0" width="30" height="52" rx="4" fill="#f4ebdd"/>
+      <rect x="0" y="0" width="30" height="14" rx="4" fill="#f2c14e"/>
+      <circle cx="10" cy="26" r="2.4" fill="#101820"/><circle cx="20" cy="26" r="2.4" fill="#101820"/>
+      <rect x="6" y="34" width="18" height="3" rx="1.5" fill="#d1495b"/>
+    </g>
+
+    <!-- fake tile dashed -->
+    <rect x="190" y="536" width="126" height="14" rx="3" fill="#d1495b" opacity="0.12"/>
+    <rect x="190" y="536" width="126" height="14" rx="3" fill="none" stroke="#d1495b" stroke-width="2" stroke-dasharray="7 6"/>
+    <path d="M232 543l10-5 8 5-9 5z" fill="#d1495b" opacity="0.55"/>
+    <path d="M268 550l9-5 7 5-8 5z" fill="#d1495b" opacity="0.55"/>
+
+    <!-- fall arrow -->
+    <path d="M253 570v34" stroke="#d1495b" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrowH)"/>
+
+    <!-- solid floor either side -->
+    <rect x="112" y="536" width="78" height="20" fill="#55636b"/>
+    <rect x="316" y="536" width="150" height="20" fill="#55636b"/>
+    <text x="136" y="586" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" letter-spacing="2" fill="#5f6f78">SOLID</text>
+  </g>
+
+  <!-- ============ MIDDLE: ONE-WAY LEDGE ============ -->
+  <g>
+    <rect x="496" y="170" width="316" height="96" rx="8" fill="#121a1f" stroke="#7fc8d8" stroke-width="1.5"/>
+    <text x="516" y="200" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="2" fill="#7fc8d8">ONE-WAY LEDGE</text>
+    <text x="516" y="226" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">Jump up through it, land on top.</text>
+    <text x="516" y="248" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">It never blocks you from below.</text>
+    <path d="M654 266v54" stroke="#7fc8d8" stroke-width="1.5" stroke-dasharray="4 5"/>
+
+    <!-- ledge -->
+    <rect x="520" y="382" width="270" height="12" rx="3" fill="#7fc8d8"/>
+    <rect x="520" y="382" width="270" height="4" rx="2" fill="#bfe6ee"/>
+
+    <!-- up arrow through ledge -->
+    <path d="M560 500v-140" stroke="#7fc8d8" stroke-width="2.5" marker-end="url(#arrowS)"/>
+    <text x="574" y="424" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#7fc8d8">pass through</text>
+
+    <!-- player jumping up -->
+    <g transform="translate(600 440)">
+      <rect x="0" y="0" width="30" height="46" rx="4" fill="#f4ebdd"/>
+      <rect x="0" y="0" width="30" height="12" rx="4" fill="#f2c14e"/>
+      <circle cx="10" cy="22" r="2.4" fill="#101820"/><circle cx="20" cy="22" r="2.4" fill="#101820"/>
+      <path d="M4 44l-6 8M26 44l6 8" stroke="#c9d6dc" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- blocked return arrow -->
+    <path d="M700 318v52" stroke="#d1495b" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrowH)"/>
+    <rect x="686" y="376" width="28" height="4" rx="2" fill="#d1495b"/>
+    <text x="716" y="344" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#d1495b">can't fall through</text>
+
+    <!-- pit -->
+    <rect x="496" y="536" width="340" height="20" fill="#101820"/>
+    <g fill="#d1495b">
+      <path d="M512 536l16-30 16 30z"/><path d="M546 536l16-30 16 30z"/><path d="M580 536l16-30 16 30z"/>
+      <path d="M614 536l16-30 16 30z"/><path d="M648 536l16-30 16 30z"/><path d="M682 536l16-30 16 30z"/>
+      <path d="M716 536l16-30 16 30z"/><path d="M750 536l16-30 16 30z"/><path d="M784 536l16-30 16 30z"/>
+    </g>
+    <rect x="496" y="530" width="340" height="6" fill="#101820"/>
+    <text x="606" y="586" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" letter-spacing="2" fill="#5f6f78">SPIKES</text>
+  </g>
+
+  <!-- ============ RIGHT: PRINT-ONLY ============ -->
+  <g>
+    <rect x="880" y="170" width="408" height="96" rx="8" fill="#1b1810" stroke="#f2c14e" stroke-width="1.5"/>
+    <text x="900" y="200" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="2" fill="#f2c14e">PRINT-ONLY PLATFORM</text>
+    <text x="900" y="226" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">Only exists while the brochure is up.</text>
+    <text x="900" y="248" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c9d6dc">The three-star meter is the clock.</text>
+    <path d="M1084 266v86" stroke="#f2c14e" stroke-width="1.5" stroke-dasharray="4 5"/>
+
+    <!-- print platform ghost -->
+    <rect x="906" y="352" width="232" height="14" rx="3" fill="#f2c14e" opacity="0.14"/>
+    <rect x="906" y="352" width="232" height="14" rx="3" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="922" y="344" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" letter-spacing="1" fill="#b99440">PRINT LAYER</text>
+
+    <!-- player standing on it -->
+    <g transform="translate(1006 300)">
+      <rect x="0" y="0" width="30" height="52" rx="4" fill="#f4ebdd"/>
+      <rect x="0" y="0" width="30" height="14" rx="4" fill="#f2c14e"/>
+      <circle cx="10" cy="26" r="2.4" fill="#101820"/><circle cx="20" cy="26" r="2.4" fill="#101820"/>
+      <path d="M6 34h18" stroke="#8e7dbe" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- meter -->
+    <g transform="translate(1176 300)">
+      <text x="0" y="-10" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" letter-spacing="1.5" fill="#9fb0b8">METER</text>
+      <rect x="0" y="0" width="88" height="12" rx="6" fill="#2e3a42"/>
+      <rect x="0" y="0" width="60" height="12" rx="6" fill="#8e7dbe"/>
+      <g fill="#f2c14e">
+        <path d="M22 6l2.2 4.6 5 .6-3.7 3.4 1 4.9-4.5-2.4-4.5 2.4 1-4.9-3.7-3.4 5-.6z" transform="translate(-14 -2) scale(0.9)"/>
+        <path d="M22 6l2.2 4.6 5 .6-3.7 3.4 1 4.9-4.5-2.4-4.5 2.4 1-4.9-3.7-3.4 5-.6z" transform="translate(2 -2) scale(0.9)"/>
+        <path d="M22 6l2.2 4.6 5 .6-3.7 3.4 1 4.9-4.5-2.4-4.5 2.4 1-4.9-3.7-3.4 5-.6z" transform="translate(18 -2) scale(0.9)" opacity="0.3"/>
+      </g>
+    </g>
+
+    <!-- spike pit under the print platform -->
+    <rect x="880" y="536" width="408" height="20" fill="#101820"/>
+    <g fill="#d1495b">
+      <path d="M896 536l18-32 18 32z"/><path d="M932 536l18-32 18 32z"/><path d="M968 536l18-32 18 32z"/>
+      <path d="M1004 536l18-32 18 32z"/><path d="M1040 536l18-32 18 32z"/><path d="M1076 536l18-32 18 32z"/>
+      <path d="M1112 536l18-32 18 32z"/><path d="M1148 536l18-32 18 32z"/><path d="M1184 536l18-32 18 32z"/>
+      <path d="M1220 536l18-32 18 32z"/><path d="M1256 536l18-32 18 32z"/>
+    </g>
+    <text x="1050" y="586" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" letter-spacing="2" fill="#5f6f78">THE REAL FLOOR</text>
+  </g>
+
+  <!-- footer legend -->
+  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13">
+    <circle cx="96" cy="682" r="5" fill="#d1495b"/>
+    <text x="112" y="687" fill="#9fb0b8">Fake floor</text>
+    <circle cx="252" cy="682" r="5" fill="#7fc8d8"/>
+    <text x="268" y="687" fill="#9fb0b8">One-way ledge</text>
+    <circle cx="432" cy="682" r="5" fill="#f2c14e"/>
+    <text x="448" y="687" fill="#9fb0b8">Print-only platform</text>
+    <text x="1280" y="687" text-anchor="end" fill="#5f6f78">The exit is always real.</text>
+  </g>
+</svg>

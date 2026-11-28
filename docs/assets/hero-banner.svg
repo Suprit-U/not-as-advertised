@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">Not As Advertised — hero banner</title>
+  <desc id="desc">A dark banner with the game title, a brochure panel split between a glossy advert and a spike-filled reality.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1013"/>
+      <stop offset="0.55" stop-color="#101820"/>
+      <stop offset="1" stop-color="#16212a"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fbf5ea"/>
+      <stop offset="1" stop-color="#e9dcc7"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7d374"/>
+      <stop offset="1" stop-color="#e8a92f"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f2c14e" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#f2c14e" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#7fc8d8" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <rect width="1600" height="520" fill="url(#grid)"/>
+  <ellipse cx="1290" cy="250" rx="330" ry="230" fill="#f2c14e" opacity="0.07" filter="url(#soft)"/>
+  <rect x="0" y="0" width="760" height="520" fill="url(#glow)"/>
+
+  <!-- left rule -->
+  <rect x="92" y="120" width="6" height="76" rx="3" fill="#f2c14e"/>
+
+  <text x="120" y="132" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="5" fill="#7fc8d8">A SINGLE-SCREEN PUZZLE-PLATFORMER</text>
+
+  <text x="116" y="238" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="92" font-weight="800" letter-spacing="-2" fill="#f4ebdd">NOT AS</text>
+  <text x="116" y="326" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="92" font-weight="800" letter-spacing="-2" fill="#f2c14e">ADVERTISED</text>
+
+  <text x="120" y="382" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" fill="#c9d6dc">The brochure is not to scale.</text>
+  <text x="120" y="418" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#8ea0a9">Eight rooms. Six traps. One resort that edits itself.</text>
+
+  <!-- badges -->
+  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700">
+    <rect x="120" y="446" width="118" height="32" rx="16" fill="none" stroke="#2e3a42"/>
+    <text x="179" y="467" text-anchor="middle" fill="#9fb0b8">8 ROOMS</text>
+    <rect x="250" y="446" width="128" height="32" rx="16" fill="none" stroke="#2e3a42"/>
+    <text x="314" y="467" text-anchor="middle" fill="#9fb0b8">6 TRAPS</text>
+    <rect x="390" y="446" width="150" height="32" rx="16" fill="none" stroke="#2e3a42"/>
+    <text x="465" y="467" text-anchor="middle" fill="#9fb0b8">ONE BUTTON</text>
+  </g>
+
+  <!-- brochure panel -->
+  <g transform="rotate(-3 1215 260)">
+    <!-- shadow -->
+    <rect x="972" y="96" width="470" height="330" rx="10" fill="#000" opacity="0.45"/>
+    <!-- reality half (right) -->
+    <rect x="1197" y="90" width="250" height="330" rx="8" fill="#141d25"/>
+    <rect x="1197" y="90" width="250" height="330" rx="8" fill="none" stroke="#2e3a42" stroke-width="2"/>
+    <!-- advert half (left) -->
+    <rect x="967" y="90" width="250" height="330" rx="8" fill="url(#paper)"/>
+    <rect x="967" y="90" width="250" height="330" rx="8" fill="none" stroke="#d8c9b2" stroke-width="2"/>
+
+    <!-- advert scene: sky, sun, pool, palm -->
+    <clipPath id="leftClip"><rect x="967" y="90" width="250" height="330" rx="8"/></clipPath>
+    <g clip-path="url(#leftClip)">
+      <rect x="967" y="90" width="250" height="150" fill="#bfe6ee"/>
+      <circle cx="1150" cy="140" r="30" fill="url(#sun)"/>
+      <path d="M967 240h250v60H967z" fill="#8fd3e0"/>
+      <path d="M967 240h250v10H967z" fill="#f4ebdd" opacity="0.7"/>
+      <!-- palm -->
+      <path d="M1040 244c-4-46 4-78 16-96" stroke="#8a6a3f" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <g fill="#4f9d6a">
+        <path d="M1056 148c-26-14-44-6-52 6 18-2 34 0 52 6z"/>
+        <path d="M1056 148c22-18 42-14 52-2-18 0-34 4-52 10z"/>
+        <path d="M1056 148c-10-26-2-44 10-50-2 18 0 32 6 50z"/>
+      </g>
+      <!-- lounger -->
+      <rect x="1080" y="286" width="96" height="9" rx="4" fill="#f2c14e"/>
+      <rect x="1086" y="295" width="6" height="22" fill="#c9a13c"/>
+      <rect x="1164" y="295" width="6" height="22" fill="#c9a13c"/>
+      <!-- advert caption -->
+      <text x="990" y="360" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#22303a">VISTA MERIDIAN</text>
+      <text x="990" y="384" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#6b7b85">FIVE-STAR RESORT</text>
+    </g>
+
+    <!-- reality scene: dark, spikes, gap -->
+    <clipPath id="rightClip"><rect x="1197" y="90" width="250" height="330" rx="8"/></clipPath>
+    <g clip-path="url(#rightClip)">
+      <rect x="1197" y="90" width="250" height="330" fill="#141d25"/>
+      <rect x="1197" y="300" width="250" height="120" fill="#101820"/>
+      <!-- floor with a hole -->
+      <rect x="1197" y="300" width="66" height="14" fill="#55636b"/>
+      <rect x="1330" y="300" width="117" height="14" fill="#55636b"/>
+      <!-- spikes in the hole -->
+      <g fill="#d1495b">
+        <path d="M1263 336l14-30 14 30z"/><path d="M1291 336l14-30 14 30z"/>
+      </g>
+      <rect x="1263" y="300" width="67" height="36" fill="#0b1013"/>
+      <g fill="#d1495b">
+        <path d="M1270 332l11-26 11 26z"/><path d="M1292 332l11-26 11 26z"/>
+      </g>
+      <!-- one-way ledge -->
+      <rect x="1230" y="232" width="96" height="8" fill="#7fc8d8"/>
+      <path d="M1250 258v-14m0 0l-8 8m8-8l8 8" stroke="#7fc8d8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- tiny figure -->
+      <rect x="1360" y="272" width="16" height="28" rx="3" fill="#f4ebdd"/>
+      <rect x="1360" y="272" width="16" height="8" rx="2" fill="#f2c14e"/>
+      <circle cx="1366" cy="286" r="1.6" fill="#101820"/><circle cx="1371" cy="286" r="1.6" fill="#101820"/>
+      <text x="1216" y="404" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" letter-spacing="2" fill="#5f6f78">REALITY</text>
+    </g>
+
+    <!-- divider -->
+    <rect x="1211" y="90" width="2" height="330" fill="#f2c14e" opacity="0.85"/>
+
+    <!-- brochure tag -->
+    <g transform="translate(1092 62)">
+      <rect x="0" y="0" width="150" height="34" rx="17" fill="#f2c14e"/>
+      <text x="75" y="23" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#101820">THE BROCHURE</text>
+    </g>
+  </g>
+
+  <!-- footer strip -->
+  <rect x="0" y="506" width="1600" height="14" fill="#f2c14e"/>
+  <rect x="0" y="506" width="1600" height="14" fill="#d1495b" opacity="0.35"/>
+</svg>
