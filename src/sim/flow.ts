@@ -569,14 +569,19 @@ export class GameFlow {
   private finishRoom(): void {
     const grade = gradeFor(this.currentDeaths, this.elapsedTicks, this.room.par);
     this.grade = grade;
-    this.results.push({
+    const result = {
       roomId: this.room.id,
       title: this.room.title,
       timeTicks: this.elapsedTicks,
       deaths: this.currentDeaths,
       par: this.room.par,
       grade,
-    });
+    };
+    // Replaying a completed room replaces its earlier result instead of
+    // adding a duplicate entry to the final review.
+    const existing = this.results.findIndex((entry) => entry.roomId === this.room.id);
+    if (existing >= 0) this.results[existing] = result;
+    else this.results.push(result);
     const nextRoom = this.rooms[this.roomIndex + 1];
     this.save = {
       ...recordRun(

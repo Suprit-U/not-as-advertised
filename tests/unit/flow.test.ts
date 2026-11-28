@@ -237,6 +237,24 @@ describe("completion, replay, and review", () => {
     expect(flow.resetToken).toBe(token + 1);
   });
 
+  it("replaces a replayed room result instead of duplicating it", () => {
+    const flow = new GameFlow(rooms);
+    const world = stubWorld();
+    enterPlaying(flow, world);
+    world.completed = true;
+    step(flow, world);
+
+    flow.replay();
+    expect(flow.results).toHaveLength(1);
+
+    step(flow, world, makeInput({ jumpPressed: true }));
+    step(flow, world);
+
+    expect(flow.state).toBe("complete");
+    expect(flow.results).toHaveLength(1);
+    expect(flow.results[0]?.roomId).toBe("room-a");
+  });
+
   it("ends the slice on review and restarts the whole slice", () => {
     const flow = new GameFlow(rooms);
     const world = stubWorld();

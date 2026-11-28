@@ -47,12 +47,19 @@ export function saveSave(
   const sanitized = sanitizeSave(save);
   if (!storage || !sanitized) return false;
 
+  // A corrupt primary must not block writing a fresh valid save. Only back up
+  // data that still parses, and keep a failed backup from losing the new save.
   try {
     const existing = storage.getItem(SAVE_KEY);
     if (existing) {
       const parsed = sanitizeSave(JSON.parse(existing));
       if (parsed) storage.setItem(SAVE_BACKUP_KEY, existing);
     }
+  } catch {
+    // Ignore unreadable/corrupt primary data; the new save replaces it below.
+  }
+
+  try {
     storage.setItem(SAVE_KEY, JSON.stringify(sanitized));
     return true;
   } catch {

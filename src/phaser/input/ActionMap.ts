@@ -146,7 +146,6 @@ export class ActionMap {
     }
 
     const edges = new Set(this.pressed);
-    this.pressed.clear();
     this.previous = held;
 
     return {
@@ -165,6 +164,14 @@ export class ActionMap {
       cancelPressed: edges.has("cancel"),
       restartPressed: edges.has("restart"),
     };
+  }
+
+  /**
+   * Clears queued edges after they have been delivered to a fixed step or a
+   * menu. Frames with no fixed step keep their edges for the next frame.
+   */
+  commitTick(): void {
+    this.pressed.clear();
   }
 
   private isKeyDown(action: Action): boolean {

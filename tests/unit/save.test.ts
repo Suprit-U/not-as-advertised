@@ -91,6 +91,15 @@ describe("save persistence", () => {
     expect(loadSave(storage)).toEqual(first);
   });
 
+  it("overwrites a corrupt primary instead of failing the write", () => {
+    const storage = memoryStorage({ [SAVE_KEY]: "{corrupt" });
+    const save = recordRun(emptySave(), "room-a", run, "room-b");
+
+    expect(saveSave(save, storage)).toBe(true);
+    expect(loadSave(storage)).toEqual(save);
+    expect(storage.data.get(SAVE_KEY)).toBe(JSON.stringify(save));
+  });
+
   it("returns an empty save when both slots are corrupt", () => {
     const storage = memoryStorage({
       [SAVE_KEY]: "{corrupt",

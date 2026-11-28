@@ -88,6 +88,7 @@ export class GameScene extends Phaser.Scene {
     if (this.flow.handleInput(input)) {
       if (cancellingMenu) this.events.emit("menu-cancel");
       else this.audio.playSfx("ui");
+      this.actionMap.commitTick();
       this.afterMenuInput();
       return;
     }
@@ -119,6 +120,10 @@ export class GameScene extends Phaser.Scene {
         restartPressed: false,
       };
     }
+
+    // Keep edges queued when a high-refresh frame ran no fixed step. Menus
+    // consume their input once per frame, so they always clear.
+    if (steps > 0 || this.flow.menu !== null) this.actionMap.commitTick();
 
     if (this.flow.state === "complete" && this.lastFlowState !== "complete") {
       this.audio.playSfx("complete");
