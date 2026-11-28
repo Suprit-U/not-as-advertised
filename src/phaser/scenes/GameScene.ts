@@ -262,6 +262,11 @@ export class GameScene extends Phaser.Scene {
     const api = window.__NAA__;
     if (!api) return;
     api.debugWarp = (x, y) => this.debugWarp(x, y);
+    api.debugKill = (cause) => {
+      this.world.debugKill(cause);
+      this.render();
+      this.publish();
+    };
     api.debugState = () => this.getDebugState();
     api.debugInput = (action, down) => this.actionMap.setDebugAction(action, down);
     api.debugRooms = () => listRooms();
@@ -499,6 +504,7 @@ export class GameScene extends Phaser.Scene {
     this.events.off("menu-focus", this.handleMenuFocus);
     if (import.meta.env.DEV && window.__NAA__) {
       delete window.__NAA__.debugWarp;
+      delete window.__NAA__.debugKill;
       delete window.__NAA__.debugState;
       delete window.__NAA__.debugInput;
       delete window.__NAA__.debugRooms;

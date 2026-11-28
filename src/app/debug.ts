@@ -12,6 +12,7 @@ export interface DebugRoom {
 export interface DebugApi {
   getState: () => DebugState;
   debugWarp?: (x: number, y: number) => void;
+  debugKill?: (cause?: string) => void;
   debugState?: () => DebugState;
   debugInput?: (action: Action, down: boolean) => void;
   debugRooms?: () => DebugRoom[];

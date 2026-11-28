@@ -212,6 +212,14 @@ export class World {
     this.player.facing = 1;
   }
 
+  /**
+   * Dev-only forced death used by the soak test. It exercises the same death
+   * and respawn path as a hazard without depending on room geometry.
+   */
+  debugKill(cause = "soak test"): void {
+    this.kill(cause);
+  }
+
   private findFreeSpot(x: number, y: number): Vec2 {
     const offsets = [0];
     for (let distance = 8; distance <= ROOM_HEIGHT; distance += 8) {

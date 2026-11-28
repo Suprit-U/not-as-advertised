@@ -472,3 +472,54 @@
 - The FPS overlay is DEV-only and intentionally absent from production builds.
 
 **Next phase.** BUILD-8 / M8: release-candidate hardening, gamepad hardware QA, Tauri packaging on a Rust-enabled machine, and final art/audio replacement.
+
+---
+
+## BUILD-8 — M8 Balance and Release Candidate
+
+**Date:** 28 November 2026
+
+**Scope.** Close M8 without reopening earlier work: add a data-level balance contract for all eight rooms, add a 100-death soak plus full-campaign browser walk, write the release checklist, and make the README the final MVP status. No gameplay tuning, art, audio, or Tauri packaging work was started.
+
+**Decisions.**
+
+- **Balance is a data test, not a spreadsheet.** `tests/unit/balance.test.ts` reads the real `SLICE_MANIFEST` and the real loader. It asserts eight unique ids, a valid zone, par 20–45, 30×17 real and print grids, a real exit, at least one trap, manifest validation, and byte-identical parsed JSON on a second load. A future room edit that breaks the contract fails before it reaches the game.
+- **The soak uses a DEV-only forced death.** `World.debugKill()` calls the same `kill()` path as a hazard, so respawn timing, meter reset, trap reset, flow death card, audio, and VFX all run. The bridge is registered only under `import.meta.env.DEV` and deleted on scene shutdown. It is not in a production build's debug surface.
+- **Death-to-control is measured in the page.** The soak calls `debugKill` 100 times and samples `performance.now()` until `controlEnabled` returns, using `requestAnimationFrame` between samples. The 400 ms budget comes from the M8 success criteria and the 21-tick respawn contract (350 ms at 60 Hz plus frame observation).
+- **The campaign walk stays independent of the soak.** After the 100 deaths, the same test warps to each room's real exit in manifest order and asserts the final review snapshot: eight room results, `completedRooms === 8`, and zero console or page errors.
+- **The release checklist is a gate document.** Automated checks stay in npm scripts; the checklist records the manual gates that cannot be proved by a unit test: licences, accessibility, corrupt-save recovery, Tauri configuration, P0 triage, playtest thresholds, and kill criteria.
+- **“Six traps” means six authored families.** The eight rooms use `photo-floor`, `infinity-pool`, `five-star-door`, `breakfast`, `fine-print`, and `unphotographed`; `management-reprint` is the finale's seventh authored recipe. The README keeps the MVP promise of six trap families rather than counting the reprint modifier as a seventh family.
+- **The gzip budget is measured, not enforced in CI.** The final JS total is 368.06 kB gzip, below the 400 kB M8 gate. The Phaser vendor chunk is 318.37 kB of that total, so the checklist treats any first-party growth above roughly 80 kB gzip as a regression to review.
+
+**Files added.**
+
+- `tests/unit/balance.test.ts` (3 tests).
+- `tests/e2e/soak.spec.ts` (1 test, 120 s timeout).
+- `docs/14-release-checklist.md`.
+
+**Files changed.**
+
+- `src/app/debug.ts`, `src/sim/world.ts`, `src/phaser/scenes/GameScene.ts` (DEV `debugKill` bridge).
+- `README.md`, this log.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean after the debug bridge and the two new test files. |
+| `npm test` | PASS | 14 files, 116 tests: balance 3, flow 26, traps 13, level 11, save 12, world 10, settings 7, collision 7, player 6, brochure 5, clock 5, audio 4, vfx 4, meter 3. |
+| `npm run test:e2e` | PASS | 6 Playwright tests, 1.1 min: campaign 7.7 s, opening mechanics 3.1 s, menus 5.2 s, save 3.1 s, soak 42.5 s, touch 2.0 s. |
+| `npm run build` | PASS | 140 modules. `index` 84.29 kB / 22.41 kB gzip, `zod` 95.69 / 26.93, `phaser` 1,194.29 / 318.37, runtime 0.59 / 0.35, CSS 1.22 / 0.55, HTML 0.65 / 0.35. Total JS 1,374.86 kB min / 368.06 kB gzip. |
+
+**Failures and fixes.** The soak passed on its first run, and the final full suite passed without a retry. No test was skipped, weakened, or deleted to get green.
+
+**Known limits.**
+
+- Tauri native packaging is still unproven: cargo is absent on this machine, and there are no app icons or platform bundle metadata. The web build is the validated artifact.
+- Physical gamepad QA, final art, final composed audio, and target Android/iOS performance remain open.
+- The soak forces deaths through the debug bridge; it proves the death/respawn budget and campaign wiring, not frame-by-frame traversal of every hazard.
+- E2E is Chromium-only. The 100-death sample is a headless desktop measurement, not a mid-range phone measurement.
+- The gzip budget is checked by the build log and release checklist, not by a failing CI threshold.
+- Settings still persist under the separate `naa.settings.v1` key; the save has no cross-device sync.
+
+**Next phase.** v1.0 planning after the M8 gates: external five-tester playtest, native packaging on a Rust host, physical gamepad pass, final art/audio replacement, and the 90-room / six-zone / three-boss content plan. Do not add content before the playtest gate is measured.

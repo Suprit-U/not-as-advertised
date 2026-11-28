@@ -1,6 +1,6 @@
 # Level Devil Blueprint — *Not As Advertised*
 
-A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. BUILD-7A adds synthesized audio, VFX, and a versioned save to the eight-room MVP campaign.
+A research, design, and technical-planning workspace for an original single-screen trap platformer informed by the design grammar of *Level Devil* (Unept, 2025). It is not a clone: no *Level Devil* character, palette, door metaphor, level layouts, audio, or code is used. M0–M8 deliver a playable eight-room web release candidate plus a Tauri 2 desktop scaffold.
 
 ## The game
 
@@ -10,7 +10,7 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 ## Status
 
-**BUILD-7B complete.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, M4 First Playable, M5 Menus & Slice Polish, M6 Content Complete, and the M7 audio/VFX/save/touch/packaging slice are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with nine primitives, seven family recipes, eight JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. BUILD-5 adds menus, keyboard/gamepad/pointer focus, persisted settings under `naa.settings.v1`, live shake/reduced-motion/colourblind/brochure-mode options, and the three-element HUD. BUILD-6 adds the five remaining rooms, the exact eight-room manifest, the Management Reprint layer-swap preview, safe dev warping, and a campaign e2e. BUILD-7A adds asset-free WebAudio P0 SFX and six GDD-tempo zone beds, first-input unlock, mixer and ducking, the VFX layer (death flash, ≤2 px shake, squash/stretch, page flutter, ≤64 particles), and a Zod v1 save with backup/fallback, Continue, and best-run grades. The campaign runs Welcome Amenities → Poolside → Infinity Pool → Room with a View → Complimentary Breakfast → The Fine Print → Do Not Disturb → The Renovation. BUILD-7B adds the touch overlay, the Tauri 2 desktop scaffold, Phaser/zod vendor chunk splitting, and a DEV-only FPS overlay. Physical gamepad QA, native packaging on a Rust host, and final art/audio are next (BUILD-8).
+**M0–M8 delivered — release candidate.** M0 Foundation, M1 Move & Die, M2 Brochure/Layers/Meter, M3 Trap Runtime, M4 First Playable, M5 Menus & Slice Polish, M6 Content Complete, M7 audio/VFX/save/touch/packaging, and M8 balance/release-candidate hardening are implemented: fixed 60 Hz simulation, AABB movement, one-way platforms, coyote/buffer, variable jump, spikes, death/respawn, a Zod-validated two-layer room format, the four-state brochure, the three-star meter, a deterministic trap runtime with nine primitives, seven family recipes, eight JSON rooms, print-palette rendering, the Phaser Canvas shell, and a title → intro → play → death → complete → review flow with pause. BUILD-5 adds menus, keyboard/gamepad/pointer focus, persisted settings under `naa.settings.v1`, live shake/reduced-motion/colourblind/brochure-mode options, and the three-element HUD. BUILD-6 adds the five remaining rooms, the exact eight-room manifest, the Management Reprint layer-swap preview, safe dev warping, and a campaign e2e. BUILD-7A adds asset-free WebAudio P0 SFX and six GDD-tempo zone beds, first-input unlock, mixer and ducking, the VFX layer (death flash, ≤2 px shake, squash/stretch, page flutter, ≤64 particles), and a Zod v1 save with backup/fallback, Continue, and best-run grades. The campaign runs Welcome Amenities → Poolside → Infinity Pool → Room with a View → Complimentary Breakfast → The Fine Print → Do Not Disturb → The Renovation. BUILD-7B adds the touch overlay, the Tauri 2 desktop scaffold, Phaser/zod vendor chunk splitting, and a DEV-only FPS overlay. BUILD-8 adds the eight-room balance contract, a 100-death death-to-control soak, the release checklist, and this final status. The documentation set is 12 design documents plus `docs/13-build-log.md` and `docs/14-release-checklist.md`. The web release candidate is validated; physical gamepad QA, native packaging on a Rust host, and final art/audio remain next.
 
 ## Documents
 
@@ -28,7 +28,8 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 | 10 | `docs/10-level-design-strategy.md` | 2,598 | Room grammar, lie budget, 90-room slate, authoring workflow. |
 | 11 | `docs/11-technical-challenges.md` | 2,400 | 18 technical failure modes with tests and fallbacks. |
 | 12 | `docs/12-final-recommendation.md` | 2,001 | Stack decision, scope, money, thresholds, IP, next actions. |
-| 13 | `docs/13-build-log.md` | 4,484 | BUILD-1–6 command log, decisions, known issues, and next phase. |
+| 13 | `docs/13-build-log.md` | 7,028 | BUILD-1–8 command log, decisions, known issues, and next phase. |
+| 14 | `docs/14-release-checklist.md` | 1,655 | M8 pre-ship gates: tests, bundle, licences, accessibility, save fallback, Tauri, P0s, playtest, kill criteria. |
 
 ## Key decisions
 
@@ -49,19 +50,20 @@ The MVP is eight rooms, six traps, one zone, and 43 developer-days: **week 10 fu
 
 | Path | Contents |
 |---|---|
-| `docs/` | The phase documents plus the build log. |
+| `docs/` | The 12 phase documents, build log, and release checklist. |
 | `src/sim/` | Engine-agnostic simulation: clock, collision, player, brochure, meter, world, flow, settings, deterministic trap runtime, constants, types. |
 | `src/level/` | Zod level schema, JSON loader with real/print layers, manifest validation, and the eight-room campaign order. |
-| `src/audio/` | Asset-free WebAudio engine: P0 SFX, three GDD-tempo beds, mixer, unlock, and ducking. |
+| `src/audio/` | Asset-free WebAudio engine: P0 SFX, six GDD-tempo beds, mixer, unlock, and ducking. |
 | `src/save/` | Zod v1 save schema, localStorage persistence, backup, corrupt-file fallback, and best-run records. |
 | `src/phaser/` | Phaser scenes, the menu-aware input map, the colourblind palette, and the VFX layer. |
 | `content/levels/` | Data-authored rooms: `greybox-01` plus the eight campaign rooms from `arrival-01-01` to `roof-01-01`. |
-| `tests/unit/` | Vitest simulation, flow, settings, save, audio, VFX, trap, and schema tests (13 files, 113 tests). |
-| `tests/e2e/` | Playwright browser tests (5 tests: campaign/review, opening mechanics, menus/settings, save/continue, touch overlay). |
+| `tests/unit/` | Vitest simulation, flow, settings, save, audio, VFX, trap, schema, and balance tests (14 files, 116 tests). |
+| `tests/e2e/` | Playwright browser tests (6 tests: campaign/review, opening mechanics, menus/settings, save/continue, touch overlay, 100-death soak). |
+| `src-tauri/` | Tauri 2 desktop scaffold: config, Cargo manifest, capabilities, and entry point. |
 | `research/` | Source notes, URLs, and the Phase 2 name check. |
 | `design/` | Empty; future working notes after the GDD. |
 | `tech/` | Empty; future implementation notes. |
 
 ## Next action
 
-BUILD-8 / M8 release-candidate hardening. Keep the audio, VFX, save, eight-room campaign, BUILD-5 menus, touch overlay, Tauri scaffold, and vendor split green. Validate native packaging on a machine with Rust/cargo, run physical gamepad QA, then replace temporary art and synthesized audio. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`.
+The M8 release candidate is complete. Next: run the external five-tester playtest against the thresholds in `docs/14-release-checklist.md`, validate native packaging on a machine with Rust/cargo and app icons, complete physical gamepad QA, then replace temporary art and synthesized audio. Do not add content before the playtest gate is measured. The full plan is in `docs/08-milestone-roadmap.md`; the design rules are in `docs/06-gdd.md`; the gate record is in `docs/14-release-checklist.md`.
