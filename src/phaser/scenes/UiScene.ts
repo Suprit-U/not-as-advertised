@@ -83,6 +83,7 @@ export class UiScene extends Phaser.Scene {
   private deathBg!: Phaser.GameObjects.Rectangle;
   private deathTitle!: Phaser.GameObjects.Text;
   private deathBody!: Phaser.GameObjects.Text;
+  private deathDuckActive = false;
   private reprintSign!: Phaser.GameObjects.Text;
   private focusRing!: Phaser.GameObjects.Rectangle;
   private readonly menuRows: Array<{ text: Phaser.GameObjects.Text; zone: Phaser.GameObjects.Zone }> =
@@ -95,6 +96,10 @@ export class UiScene extends Phaser.Scene {
   create(): void {
     const cx = ROOM_WIDTH / 2;
     const cy = ROOM_HEIGHT / 2;
+    this.scene.get("Game").events.on("menu-cancel", this.handleMenuCancel);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scene.get("Game").events.off("menu-cancel", this.handleMenuCancel);
+    });
 
     this.cardBg = this.add
       .rectangle(cx, cy, 360, 150, 0x101820, 0.93)
@@ -257,6 +262,12 @@ export class UiScene extends Phaser.Scene {
     this.deathTitle.setVisible(showDeath);
     this.deathBody.setVisible(showDeath);
     if (showDeath) this.deathBody.setText(flow.deathCause.toUpperCase());
+    if (showDeath && !this.deathDuckActive) {
+      this.deathDuckActive = true;
+      this.audio.duck(700);
+    } else if (!showDeath) {
+      this.deathDuckActive = false;
+    }
 
     switch (flow.state) {
       case "title":
@@ -403,10 +414,15 @@ export class UiScene extends Phaser.Scene {
       .setPosition(cx, cy + height / 2 - 16);
   }
 
+  private readonly handleMenuCancel = (): void => {
+    this.audio.unlock();
+    this.audio.playSfx("ui");
+  };
+
   private emitMenu(event: "menu-focus" | "menu-activate", index: number, delta = 1): void {
     if (event === "menu-activate") {
-      this.audio.ensureUnlocked();
-      this.audio.play("ui");
+      this.audio.unlock();
+      this.audio.playSfx("ui");
     }
     this.scene.get("Game").events.emit(event, index, delta);
   }

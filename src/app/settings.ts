@@ -5,6 +5,7 @@
 export {
   DEFAULT_SETTINGS,
   SETTINGS_KEY,
+  defaultSettingsStorage,
   loadSettings,
   saveSettings,
   sanitizeSettings,

@@ -13,26 +13,20 @@ export const bestRunSchema = z.object({
 
 export const saveSchema = z.object({
   version: z.literal(SAVE_VERSION),
-  unlockedRooms: z.array(z.string().min(1)).default([]),
-  bestRuns: z.record(z.string(), bestRunSchema).default({}),
-  seenHints: z.array(z.string()).default([]),
-  endingsSeen: z.array(z.string()).default([]),
-  lastRoomId: z.string().default(""),
-  updatedAt: z.string().default(""),
+  unlockedRoom: z.string().default(""),
+  grades: z.record(z.string(), bestRunSchema).default({}),
+  settingsRevision: z.number().int().min(0).default(0),
 });
 
 export type BestRun = z.infer<typeof bestRunSchema>;
 export type SaveData = z.infer<typeof saveSchema>;
 
-export function emptySave(now = new Date().toISOString()): SaveData {
+export function emptySave(): SaveData {
   return {
     version: SAVE_VERSION,
-    unlockedRooms: [],
-    bestRuns: {},
-    seenHints: [],
-    endingsSeen: [],
-    lastRoomId: "",
-    updatedAt: now,
+    unlockedRoom: "",
+    grades: {},
+    settingsRevision: 0,
   };
 }
 

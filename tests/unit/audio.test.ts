@@ -24,19 +24,20 @@ describe("audio mix math", () => {
 });
 
 describe("music beds", () => {
-  it("uses the three GDD BPMs", () => {
+  it("uses the six GDD zone BPMs", () => {
     expect(MUSIC_BEDS.arrival.bpm).toBe(92);
     expect(MUSIC_BEDS.pool.bpm).toBe(104);
     expect(MUSIC_BEDS.buffet.bpm).toBe(120);
+    expect(MUSIC_BEDS.spa.bpm).toBe(70);
+    expect(MUSIC_BEDS.penthouse.bpm).toBe(96);
+    expect(MUSIC_BEDS.roof.bpm).toBe(110);
   });
 
-  it("maps every zone to a real bed", () => {
+  it("maps every zone to its own real bed", () => {
     const zones: MusicZone[] = ["arrival", "pool", "buffet", "spa", "penthouse", "roof"];
     for (const zone of zones) {
+      expect(musicBedForZone(zone)).toBe(MUSIC_BEDS[zone]);
       expect(musicBedForZone(zone).notes.length).toBeGreaterThan(0);
     }
-    expect(musicBedForZone("spa")).toBe(MUSIC_BEDS.arrival);
-    expect(musicBedForZone("penthouse")).toBe(MUSIC_BEDS.pool);
-    expect(musicBedForZone("roof")).toBe(MUSIC_BEDS.buffet);
   });
 });

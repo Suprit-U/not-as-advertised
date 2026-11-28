@@ -9,7 +9,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     // Apply persisted mixer values before any scene can make a sound.
-    this.audio.applySettings(loadSettings());
+    this.audio.setSettings(loadSettings());
     this.scene.start("Preload");
   }
 }

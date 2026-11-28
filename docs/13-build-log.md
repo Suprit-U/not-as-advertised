@@ -395,3 +395,30 @@
 - E2E is Chromium-only and uses the DEV warp helper to reach exits; it proves save/continue and presentation wiring, not frame-by-frame traversal.
 
 **Next phase.** BUILD-7B / M7: touch controls, physical gamepad pass, Tauri packaging, performance and bundle checks, and release-candidate hardening. Keep the audio, VFX, save, eight-room campaign, and BUILD-5 menus green.
+
+---
+
+## BUILD-7A — Save v1 Contract Follow-up
+
+**Date:** 28 November 2026
+
+**Scope.** Align the M7 save with the agreed v1 contract, keep Continue gated on real progress, and prove the audio/VFX/save slice end to end without starting BUILD-7B.
+
+**Save contract.** `naa.save.v1` now stores exactly `{ version, unlockedRoom, grades, settingsRevision }`. `grades` is a per-room record of `{ deaths, timeMs, grade }`; `unlockedRoom` is the next room to resume. The previous valid primary is still copied to `naa.save.v1.bak` before each write. Corrupt JSON, schema mismatches, wrong versions, negative times, bad grades, missing storage, and quota failures all fall back or return `false` without throwing.
+
+**Flow wiring.** `GameFlow` reads `unlockedRoom` for Continue, records completed runs into `grades`, persists `settingsRevision` with the save, and exposes `grades` to the review card as `bestRuns`. The title menu shows Continue only when `hasProgress` is true.
+
+**Commands run.**
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | PASS | Clean. |
+| `npm test` | PASS | 13 files, 113 tests. Save suite covers round-trip, backup fallback, corrupt slots, missing storage, failed writes, best-run retention, and Continue gating. |
+| `npm run test:e2e` | PASS | 4 tests, 17.7 s, including Continue after reload with the new `unlockedRoom`/`grades` fields. |
+| `npm run build` | PASS | 139 modules; JS 1,372.75 kB min / 366.63 kB gzip; CSS 0.16 kB gzip; HTML 0.29 kB gzip. Vite still warns the chunk exceeds 500 kB. |
+
+**Failures and fixes.** The first unit pass failed only the old audio test that expected three reused beds; it now asserts all six zone BPMs and one-to-one zone mapping. No typecheck, e2e, or build failures remained.
+
+**Known limits.** Settings still persist separately under `naa.settings.v1`; the save only stores `settingsRevision`. The save has no migration from the earlier draft shape. Touch controls, physical gamepad QA, Tauri packaging, performance tuning, and final art remain BUILD-7B. E2E is Chromium-only and uses the DEV warp helper.
+
+**Next phase.** BUILD-7B / M7 touch + Tauri + performance.

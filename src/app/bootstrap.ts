@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { AudioEngine } from "../audio/AudioEngine";
+import { audio } from "../audio/AudioEngine";
 import { ROOM_HEIGHT, ROOM_WIDTH } from "../sim/constants";
 import type { DebugState } from "../sim/types";
 import { createGameConfig } from "../phaser/game";
@@ -54,7 +54,6 @@ export function bootstrap(): void {
   // One audio engine owns the WebAudio graph for every scene. It registers the
   // first-input unlock listeners before the first frame, so no scene has to
   // guess whether the browser has allowed playback yet.
-  const audio = new AudioEngine();
   const game = new Phaser.Game(createGameConfig(audio));
 
   const fit = (): void => fitCanvas(game);

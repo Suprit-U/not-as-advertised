@@ -17,6 +17,7 @@ import {
   SAVE_KEY,
   type SaveStorage,
 } from "../../src/save/save";
+import { titleMenu } from "../../src/sim/flow";
 
 function memoryStorage(initial: Record<string, string> = {}): SaveStorage & {
   data: Map<string, string>;
@@ -38,26 +39,20 @@ const run = { timeMs: 12_000, deaths: 0, grade: "Perfect Stay" as const };
 
 describe("save schema", () => {
   it("creates a versioned empty save", () => {
-    const save = emptySave("2026-11-28T00:00:00.000Z");
-    expect(save).toEqual({
+    expect(emptySave()).toEqual({
       version: SAVE_VERSION,
-      unlockedRooms: [],
-      bestRuns: {},
-      seenHints: [],
-      endingsSeen: [],
-      lastRoomId: "",
-      updatedAt: "2026-11-28T00:00:00.000Z",
+      unlockedRoom: "",
+      grades: {},
+      settingsRevision: 0,
     });
   });
 
-  it("fills missing optional arrays with defaults", () => {
-    expect(sanitizeSave({ version: SAVE_VERSION })).toMatchObject({
+  it("fills missing optional fields with defaults", () => {
+    expect(sanitizeSave({ version: SAVE_VERSION })).toEqual({
       version: 1,
-      unlockedRooms: [],
-      bestRuns: {},
-      seenHints: [],
-      endingsSeen: [],
-      lastRoomId: "",
+      unlockedRoom: "",
+      grades: {},
+      settingsRevision: 0,
     });
   });
 
@@ -66,16 +61,16 @@ describe("save schema", () => {
     expect(
       sanitizeSave({
         version: SAVE_VERSION,
-        bestRuns: { room: { timeMs: 1, deaths: 0, grade: "Gold" } },
+        grades: { room: { timeMs: 1, deaths: 0, grade: "Gold" } },
       }),
     ).toBeNull();
-    expect(sanitizeSave({ version: SAVE_VERSION, bestRuns: { room: { timeMs: -1 } } })).toBeNull();
+    expect(sanitizeSave({ version: SAVE_VERSION, grades: { room: { timeMs: -1 } } })).toBeNull();
     expect(sanitizeSave(null)).toBeNull();
   });
 });
 
 describe("save persistence", () => {
-  it("round-trips a save", () => {
+  it("round-trips a valid save", () => {
     const storage = memoryStorage();
     const save = recordRun(emptySave(), "room-a", run, "room-b");
 
@@ -101,12 +96,7 @@ describe("save persistence", () => {
       [SAVE_KEY]: "{corrupt",
       [SAVE_BACKUP_KEY]: "not json either",
     });
-    expect(loadSave(storage)).toMatchObject({
-      version: SAVE_VERSION,
-      unlockedRooms: [],
-      bestRuns: {},
-      lastRoomId: "",
-    });
+    expect(loadSave(storage)).toEqual(emptySave());
   });
 
   it("reports failed writes without throwing", () => {
@@ -120,7 +110,7 @@ describe("save persistence", () => {
   });
 
   it("works without browser storage and clears both keys", () => {
-    expect(loadSave(null)).toMatchObject({ version: SAVE_VERSION, bestRuns: {} });
+    expect(loadSave(null)).toEqual(emptySave());
     expect(saveSave(emptySave(), null)).toBe(false);
 
     const storage = memoryStorage({ [SAVE_KEY]: "a", [SAVE_BACKUP_KEY]: "b" });
@@ -131,11 +121,18 @@ describe("save persistence", () => {
 });
 
 describe("progress records", () => {
-  it("only reports progress once a room or unlock exists", () => {
+  it("gates Continue on saved progress", () => {
     expect(hasProgress(emptySave())).toBe(false);
-    expect(hasProgress({ ...emptySave(), unlockedRooms: ["room-a"] })).toBe(false);
-    expect(hasProgress({ ...emptySave(), unlockedRooms: ["room-a", "room-b"] })).toBe(true);
-    expect(hasProgress({ ...emptySave(), bestRuns: { "room-a": run } })).toBe(true);
+    expect(titleMenu(false).map((item) => item.id)).toEqual(["start", "settings", "credits"]);
+
+    const progress = recordRun(emptySave(), "room-a", run, "room-b");
+    expect(hasProgress(progress)).toBe(true);
+    expect(titleMenu(true).map((item) => item.id)).toEqual([
+      "continue",
+      "new",
+      "settings",
+      "credits",
+    ]);
   });
 
   it("keeps the faster run, then fewer deaths, then the stronger grade", () => {
@@ -154,8 +151,8 @@ describe("progress records", () => {
 
   it("unlocks the next room and keeps the best per-room record", () => {
     const first = recordRun(emptySave(), "room-a", run, "room-b");
-    expect(first.unlockedRooms).toEqual(["room-a", "room-b"]);
-    expect(first.lastRoomId).toBe("room-b");
+    expect(first.unlockedRoom).toBe("room-b");
+    expect(first.grades["room-a"]).toEqual(run);
     expect(bestRunFor(first, "room-a")).toEqual(run);
 
     const slower = recordRun(first, "room-a", { ...run, timeMs: 30_000 }, "room-b");
@@ -168,8 +165,8 @@ describe("progress records", () => {
   it("does not mutate the previous save object", () => {
     const before: SaveData = emptySave();
     const after = recordRun(before, "room-a", run, "room-b");
-    expect(before.bestRuns).toEqual({});
-    expect(before.unlockedRooms).toEqual([]);
+    expect(before.grades).toEqual({});
+    expect(before.unlockedRoom).toBe("");
     expect(after).not.toBe(before);
   });
 });

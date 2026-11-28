@@ -30,11 +30,10 @@ const BASE_DB = {
 } as const;
 
 /**
- * Three asset-free beds. BPMs come straight from the GDD: Arrival 92, Pool
- * Deck 104, Buffet 120. The remaining zones intentionally reuse the closest
- * bed until M8's final soundtrack; the game still has zone-specific music.
+ * Six asset-free beds, one per zone. BPMs come straight from the GDD:
+ * Arrival 92, Pool 104, Buffet 120, Spa 70, Penthouse 96, Roof 110.
  */
-export const MUSIC_BEDS: Record<"arrival" | "pool" | "buffet", MusicBed> = {
+export const MUSIC_BEDS: Record<MusicZone, MusicBed> = {
   arrival: {
     bpm: 92,
     root: 220,
@@ -56,15 +55,27 @@ export const MUSIC_BEDS: Record<"arrival" | "pool" | "buffet", MusicBed> = {
     wave: "triangle",
     level: 0.1,
   },
-};
-
-const ZONE_BED: Record<MusicZone, keyof typeof MUSIC_BEDS> = {
-  arrival: "arrival",
-  pool: "pool",
-  buffet: "buffet",
-  spa: "arrival",
-  penthouse: "pool",
-  roof: "buffet",
+  spa: {
+    bpm: 70,
+    root: 196,
+    notes: [0, 3, 7, 10, 7, 3, 5, 10],
+    wave: "sine",
+    level: 0.1,
+  },
+  penthouse: {
+    bpm: 96,
+    root: 233.08,
+    notes: [0, 5, 9, 12, 9, 5, 7, 12],
+    wave: "triangle",
+    level: 0.11,
+  },
+  roof: {
+    bpm: 110,
+    root: 293.66,
+    notes: [0, 4, 7, 11, 7, 4, 2, 9],
+    wave: "sawtooth",
+    level: 0.08,
+  },
 };
 
 export function dbToGain(db: number): number {
@@ -77,7 +88,7 @@ export function volumeToGain(value: number): number {
 }
 
 export function musicBedForZone(zone: MusicZone): MusicBed {
-  return MUSIC_BEDS[ZONE_BED[zone]];
+  return MUSIC_BEDS[zone];
 }
 
 /**
@@ -122,6 +133,14 @@ export class AudioEngine {
 
   get currentZone(): MusicZone {
     return this.zone;
+  }
+
+  get muted(): boolean {
+    return this.settings.mute;
+  }
+
+  setMuted(muted: boolean): void {
+    this.applySettings({ ...this.settings, mute: muted });
   }
 
   /** Called from the first real input so browsers allow audio playback. */
@@ -216,6 +235,32 @@ export class AudioEngine {
         this.playTone(this.ui, 1200, now, 0.035, "square", 0.035);
         break;
     }
+  }
+
+  /** Small public surface used by scenes and the bootstrap singleton. */
+  unlock(): void {
+    this.ensureUnlocked();
+  }
+
+  setSettings(settings: GameSettings): void {
+    this.applySettings(settings);
+  }
+
+  playSfx(name: SfxCue | "brochure"): void {
+    this.play(name === "brochure" ? "brochureRaise" : name);
+  }
+
+  startBed(zone: MusicZone): void {
+    this.setPaused(false);
+    this.setZone(zone);
+  }
+
+  stopBed(): void {
+    this.setPaused(true);
+  }
+
+  duck(milliseconds: number): void {
+    this.duckMusic(milliseconds);
   }
 
   dispose(): void {
@@ -382,3 +427,5 @@ export class AudioEngine {
     source.stop(start + duration + 0.01);
   }
 }
+
+export const audio = new AudioEngine();

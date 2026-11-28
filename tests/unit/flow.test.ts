@@ -509,12 +509,12 @@ describe("save and continue", () => {
     expect(persisted).not.toBeNull();
     expect(persisted).toBe(flow.save);
     expect(flow.saveRevision).toBe(1);
-    expect(flow.save.bestRuns["room-a"]).toMatchObject({
+    expect(flow.save.grades["room-a"]).toMatchObject({
       timeMs: 17,
       deaths: 0,
       grade: "Perfect Stay",
     });
-    expect(flow.save.lastRoomId).toBe("room-b");
+    expect(flow.save.unlockedRoom).toBe("room-b");
     expect(flow.snapshot().bestRuns["room-a"]?.grade).toBe("Perfect Stay");
   });
 });

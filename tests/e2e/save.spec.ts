@@ -71,8 +71,8 @@ test("continues the campaign after a reload", async ({ page }) => {
   expect(stored).not.toBeNull();
   expect(JSON.parse(stored ?? "{}")).toMatchObject({
     version: 1,
-    lastRoomId: "arrival-01-02",
-    bestRuns: {
+    unlockedRoom: "arrival-01-02",
+    grades: {
       "arrival-01-01": { grade: "Perfect Stay", deaths: 0 },
     },
   });

@@ -44,7 +44,7 @@ export class GameScene extends Phaser.Scene {
     this.flow = new GameFlow([...SLICE_MANIFEST], loadSettings(), loadSave(), (next) => {
       saveSave(next);
     });
-    this.audio.applySettings(this.flow.settings);
+    this.audio.setSettings(this.flow.settings);
     this.vfx.configure(this.flow.settings);
     this.lastSettingsRevision = this.flow.settingsRevision;
     this.lastFlowState = this.flow.state;
@@ -70,16 +70,22 @@ export class GameScene extends Phaser.Scene {
     if (
       input.left ||
       input.right ||
+      input.upPressed ||
+      input.downPressed ||
       input.jumpHeld ||
       input.brochureHeld ||
       input.confirmPressed ||
-      input.pausePressed
+      input.pausePressed ||
+      input.cancelPressed
     ) {
-      this.audio.ensureUnlocked();
+      this.audio.unlock();
     }
 
+    const cancellingMenu =
+      this.flow.menu !== null && (input.pausePressed || input.cancelPressed);
     if (this.flow.handleInput(input)) {
-      this.audio.play("ui");
+      if (cancellingMenu) this.events.emit("menu-cancel");
+      else this.audio.playSfx("ui");
       this.afterMenuInput();
       return;
     }
@@ -113,7 +119,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.flow.state === "complete" && this.lastFlowState !== "complete") {
-      this.audio.play("complete");
+      this.audio.playSfx("complete");
       this.vfx.onComplete(this.flow.settings);
     }
     this.lastFlowState = this.flow.state;
@@ -135,6 +141,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private loadWorld(): void {
+    this.vfx.configure(this.flow.settings);
     const snapshot = this.flow.snapshot();
     const level = loadSliceRoom(snapshot.roomIndex);
     this.world = new World({
@@ -147,35 +154,36 @@ export class GameScene extends Phaser.Scene {
       entities: level.entities,
       events: {
         onJump: () => {
-          this.audio.play("jump");
+          this.audio.playSfx("jump");
           this.vfx.onJump(this.flow.settings, this.world.player);
         },
         onLand: () => {
-          this.audio.play("land");
+          this.audio.playSfx("land");
           this.vfx.onLand(this.flow.settings, this.world.player);
         },
         onDeath: () => {
-          this.audio.play("death");
+          this.audio.playSfx("death");
+          this.audio.duck(600);
           this.vfx.onDeath(this.flow.settings, this.world.player);
         },
         onHazard: () => {
-          this.audio.play("hazard");
+          this.audio.playSfx("hazard");
         },
         onBrochure: (raising) => {
-          this.audio.play(raising ? "brochureRaise" : "brochureLower");
+          this.audio.playSfx(raising ? "brochureRaise" : "brochureLower");
           this.vfx.onBrochure(this.flow.settings);
         },
         onExit: () => {
-          this.audio.play("exit");
+          this.audio.playSfx("exit");
           this.vfx.onExit(this.flow.settings, this.world.player);
         },
         onReprint: () => {
-          this.audio.play("reprint");
+          this.audio.playSfx("reprint");
           this.vfx.onReprint(this.flow.settings);
         },
       },
     });
-    this.audio.setZone((this.flow.room.zone as MusicZone | undefined) ?? "arrival");
+    this.audio.startBed((this.flow.room.zone as MusicZone | undefined) ?? "arrival");
     this.world.brochureMode = this.flow.settings.brochureMode;
     this.loadedRoomIndex = snapshot.roomIndex;
     this.loadedResetToken = snapshot.resetToken;
@@ -200,7 +208,8 @@ export class GameScene extends Phaser.Scene {
     this.lastPaused = paused;
     this.world.setPaused(paused);
     this.clock.setPaused(paused);
-    this.audio.setPaused(paused);
+    if (paused) this.audio.stopBed();
+    else this.audio.startBed((this.flow.room.zone as MusicZone | undefined) ?? "arrival");
     if (!paused) this.clock.reset();
   }
 
@@ -208,7 +217,7 @@ export class GameScene extends Phaser.Scene {
     if (this.flow.settingsRevision === this.lastSettingsRevision) return;
     this.lastSettingsRevision = this.flow.settingsRevision;
     saveSettings(this.flow.settings);
-    this.audio.applySettings(this.flow.settings);
+    this.audio.setSettings(this.flow.settings);
     this.vfx.configure(this.flow.settings);
     this.world.brochureMode = this.flow.settings.brochureMode;
     if (this.flow.settings.reducedMotion) this.cameras.main.resetFX();
@@ -448,6 +457,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readonly handleMenuActivate = (index: number, delta = 1): void => {
+    this.audio.unlock();
     this.flow.activateMenuIndex(index, delta);
     this.afterMenuInput();
   };
@@ -471,6 +481,7 @@ export class GameScene extends Phaser.Scene {
   };
 
   private readonly handleShutdown = (): void => {
+    this.audio.stopBed();
     this.audio.dispose();
     window.removeEventListener("blur", this.handleBlur);
     document.removeEventListener("visibilitychange", this.handleVisibility);

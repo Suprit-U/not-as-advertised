@@ -215,7 +215,7 @@ export class GameFlow {
     if (this.state !== "title") return;
     this.results = [];
     if (continueSave && this.hasProgress) {
-      const index = this.rooms.findIndex((room) => room.id === this.save.lastRoomId);
+      const index = this.rooms.findIndex((room) => room.id === this.save.unlockedRoom);
       this.roomIndex = index >= 0 ? index : 0;
     } else {
       this.roomIndex = 0;
@@ -578,16 +578,19 @@ export class GameFlow {
       grade,
     });
     const nextRoom = this.rooms[this.roomIndex + 1];
-    this.save = recordRun(
-      this.save,
-      this.room.id,
-      {
-        timeMs: Math.round((this.elapsedTicks / 60) * 1000),
-        deaths: this.currentDeaths,
-        grade,
-      },
-      nextRoom?.id,
-    );
+    this.save = {
+      ...recordRun(
+        this.save,
+        this.room.id,
+        {
+          timeMs: Math.round((this.elapsedTicks / 60) * 1000),
+          deaths: this.currentDeaths,
+          grade,
+        },
+        nextRoom?.id,
+      ),
+      settingsRevision: this.settingsRevision,
+    };
     this.saveRevision += 1;
     this.onSave?.(this.save);
     this.state = "complete";
@@ -618,7 +621,7 @@ export class GameFlow {
       completedRooms: this.results.length,
       roomCount: this.rooms.length,
       hasProgress: this.hasProgress,
-      bestRuns: { ...this.save.bestRuns },
+      bestRuns: { ...this.save.grades },
       saveRevision: this.saveRevision,
     };
   }

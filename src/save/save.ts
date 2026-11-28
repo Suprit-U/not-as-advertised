@@ -71,7 +71,7 @@ export function resetSave(storage: SaveStorage | null = defaultSaveStorage()): v
 }
 
 export function hasProgress(save: SaveData): boolean {
-  return Object.keys(save.bestRuns).length > 0 || save.unlockedRooms.length > 1;
+  return Object.keys(save.grades).length > 0 || save.unlockedRoom.length > 0;
 }
 
 const GRADE_RANK: Record<SaveGrade, number> = {
@@ -96,23 +96,17 @@ export function recordRun(
   roomId: string,
   run: BestRun,
   nextRoomId?: string,
-  now = new Date().toISOString(),
 ): SaveData {
-  const current = save.bestRuns[roomId];
+  const current = save.grades[roomId];
   const best = !current || isBetterRun(run, current) ? { ...run } : current;
-  const unlocked = new Set(save.unlockedRooms);
-  unlocked.add(roomId);
-  if (nextRoomId) unlocked.add(nextRoomId);
 
   return {
     ...save,
-    unlockedRooms: [...unlocked],
-    bestRuns: { ...save.bestRuns, [roomId]: best },
-    lastRoomId: nextRoomId ?? roomId,
-    updatedAt: now,
+    unlockedRoom: nextRoomId ?? roomId,
+    grades: { ...save.grades, [roomId]: best },
   };
 }
 
 export function bestRunFor(save: SaveData, roomId: string): BestRun | null {
-  return save.bestRuns[roomId] ?? null;
+  return save.grades[roomId] ?? null;
 }
